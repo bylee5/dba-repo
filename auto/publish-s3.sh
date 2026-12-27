@@ -18,7 +18,7 @@
 #                                                  --delete 또는 PRUNE_DELETE=1 일 때만 정리 (아래 보관 정책 참고)
 #
 # windows: SHA256SUMS 로 로컬 파일을 확인한 뒤 S3 에 없는 파일만 올리고(같은 이름의 다른 파일이면 중단),
-#   SHA256SUMS → LATEST 순서로 올린다. 서버용 설치 스크립트(install-*.ps1)도 같은 폴더에 올린다 (항상 최신으로 교체).
+#   (PATCHES.tsv →) SHA256SUMS → LATEST 순서로 올린다. PATCHES.tsv 는 MSSQL 패치 목록(mssql<메이저>-patch). 서버용 설치 스크립트(install-*.ps1)도 같은 폴더에 올린다 (항상 최신으로 교체).
 #   서버: iwr <BASE_URL>/windows/<저장소 ID>/<설치 스크립트> -OutFile x.ps1; .\x.ps1 -RepoUrl <BASE_URL>/windows/<저장소 ID> ...
 #
 # 올리는 순서 (yum 이 반쯤 갱신된 저장소를 읽지 않도록):
@@ -317,6 +317,7 @@ win_installer() {
     mysqltop0|postgresqltop0|mongodbtop0|mssqltop0|oracletop0) echo windows/install-dbtop.ps1 ;;
     windows-exporter0)                                  echo packages/prometheus/windows/install-windows-exporter.ps1 ;;
     sql-exporter0)                                      echo packages/prometheus/windows/install-sql-exporter.ps1 ;;
+    mssql2019|mssql2022)                                echo packages/mssql/windows/install-mssql.ps1 ;;
   esac
 }
 publish_windows() {  # publish_windows <저장소 ID> <폴더>
@@ -325,6 +326,12 @@ publish_windows() {  # publish_windows <저장소 ID> <폴더>
   log "로컬 파일 확인 (SHA256SUMS): $dir"
   (cd "$dir" && sha256sum -c --quiet SHA256SUMS) || die "SHA256SUMS 와 다른 파일이 있습니다: $dir"
   grep -qF -- "-$(cat "$dir/LATEST")" "$dir/SHA256SUMS" || die "LATEST($(cat "$dir/LATEST")) 가 SHA256SUMS 에 없습니다"
+  if [ -f "$dir/PATCHES.tsv" ]; then   # MSSQL 패치 목록 (mssql<메이저>-patch): 파일마다 SHA256SUMS 에 있어야 함
+    local pf
+    for pf in $(awk -F'\t' '!/^#/ && NF {print $1}' "$dir/PATCHES.tsv"); do
+      awk '{print $2}' "$dir/SHA256SUMS" | grep -qxF "$pf" || die "PATCHES.tsv 의 $pf 가 SHA256SUMS 에 없습니다"
+    done
+  fi
   while read -r sum name; do
     [ -n "$name" ] || continue
     # 올릴 때 sha256 을 메타데이터로 남겨 두고, 다음에 같은 이름이면 그 값으로 비교
@@ -337,6 +344,8 @@ publish_windows() {  # publish_windows <저장소 ID> <폴더>
     aws s3 cp "$dir/$name" "s3://$BUCKET/$prefix/$name" --only-show-errors --metadata "sha256=$sum"
     log "    업로드: $name"; n=$((n+1))
   done < "$dir/SHA256SUMS"
+  [ -f "$dir/PATCHES.tsv" ] && aws s3 cp "$dir/PATCHES.tsv" "s3://$BUCKET/$prefix/PATCHES.tsv" --only-show-errors \
+    --content-type text/plain --cache-control no-cache
   aws s3 cp "$dir/SHA256SUMS" "s3://$BUCKET/$prefix/SHA256SUMS" --only-show-errors --content-type text/plain --cache-control no-cache
   aws s3 cp "$dir/LATEST"     "s3://$BUCKET/$prefix/LATEST"     --only-show-errors --content-type text/plain --cache-control no-cache
   inst="$(win_installer "$repo")"

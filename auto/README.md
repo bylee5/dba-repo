@@ -25,6 +25,8 @@ s3://dba-repo/
 ├── repos/alinux4/                  Alibaba Cloud Linux 4 용 .repo·dba-release.rpm (OSS 주소를 가리킴)
 ├── status/index.html               현황 페이지 (매일 갱신, 읽기 전용)
 └── windows/<저장소 ID>/              Windows 배포물: MSI 또는 zip + SHA256SUMS + LATEST + 설치 스크립트
+                                     (mssql<메이저>: SQL Server 설치 ISO + install-mssql.ps1,
+                                      mssql<메이저>-patch: SQL Server 패치 exe + PATCHES.tsv)
 ```
 
 | 파일 | 역할 |
@@ -257,3 +259,13 @@ yum install postgresql
   - MSI(datadog-agent7, mongosh2, mongodb-tools100): `fetch-msi.ps1`가 Authenticode 서명 검증을 쓰므로 Windows PC에서 실행합니다.
   - windows-exporter0(MSI), sql-exporter0(zip): `packages/prometheus/windows/fetch-windows.ps1`. 릴리스의 sha256sums.txt 로 검증하고 MSI 제품 정보를 Windows COM 으로 읽으므로 역시 Windows PC에서 실행합니다.
   - *top 도구 MSI(mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0): `windows/fetch-dbtop.ps1`. 코드 서명이 없어 릴리스의 SHA256SUMS 로 검증하고 MSI 제품 정보를 Windows COM 으로 읽으므로 Windows PC에서 실행합니다.
+  - SQL Server 설치 미디어(mssql2019, mssql2022): `packages/mssql/windows/fetch-mssql-media.ps1 -Major 2022 -Edition Standard|Developer -File <ISO>`.
+    운영 Standard 는 볼륨 라이선스 센터(VLSC)에서 받은 ISO(제품 키 포함, BYOL), 개발은 Developer ISO 를 씁니다
+    ("Standard Developer" 에디션은 SQL Server 2025 부터라 2019·2022 에는 없음). 마운트해 setup.exe 의 Microsoft 서명·빌드와
+    Standard 의 제품 키 포함 여부를 확인하고(키 값은 출력하지 않음) `mssql-<메이저>-<빌드>-<에디션>-x64.iso`·`SHA256SUMS`·`LATEST` 를 만듭니다.
+    ISO 에 제품 키가 들어 있으므로 버킷은 지금처럼 VPC 엔드포인트에서만 읽게 두고, 현황 페이지 외에 링크를 공유하지 않습니다.
+    서버 설치: `install-mssql.ps1 -RepoUrl https://<버킷>/windows/mssql2022 -Edition Standard` (관리자, 데이터·로그·tempdb·백업 `D:\MSSQL`,
+    `mssql2022-patch` 의 적용 가능한 최신 CU 를 함께 설치, sa 초기 비밀번호는 `C:\ProgramData\DBA\mssql\sa-initial.txt`). `-DryRun` 으로 받기·검증·구성 파일까지 확인합니다.
+  - SQL Server 패치(mssql2019-patch, mssql2022-patch): `packages/mssql/windows/fetch-mssql-patch.ps1`. CU·GDR·CU+GDR 설치 파일을 KB 문서의 주소·빌드·적용 범위와 함께 넣으면
+    Microsoft 서명과 파일 버전(= 빌드)을 확인하고 `PATCHES.tsv`(패치 목록)·`SHA256SUMS`·`LATEST`(가장 최근 KB)를 만듭니다. 설치는 dba-agent(`mssql_patch`)가 합니다.
+    파일이 커서(수백 MB~1GB) 종류마다 최근 3개만 남기고 옛 파일은 손으로 지웁니다(prune 은 `windows/`를 다루지 않음).
