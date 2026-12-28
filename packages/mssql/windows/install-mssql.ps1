@@ -280,10 +280,31 @@ RECONFIGURE;
   if (-not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) { $bad += "포트 $Port 대기 없음" }
   if ($bad.Count) { throw "설치 뒤 확인 실패: $($bad -join ' / ')" }
   Write-Ok "$ed $ver ($lvl), 혼합 인증, $svcName 실행 중, TCP $Port"
+
+  # sqlcmd·bcp: setup 이 공유 구성 요소(ODBC Driver 17 + 명령줄 도구)로 함께 설치하고 시스템 PATH 에 넣는다.
+  #   이 스크립트를 실행한 셸은 설치 전 PATH 를 그대로 갖고 있어 PATH 대신 전체 경로로 확인한다.
+  #   없어도 DB 는 정상이므로 실패로 치지 않고 알리기만 한다.
+  $toolDir = @('170', '180') | ForEach-Object { "$env:ProgramFiles\Microsoft SQL Server\Client SDK\ODBC\$_\Tools\Binn" } |
+    Where-Object { Test-Path (Join-Path $_ 'SQLCMD.EXE') } | Select-Object -First 1
+  if (-not $toolDir) {
+    Write-Warn2 'sqlcmd 가 없습니다 (Client SDK\ODBC\<버전>\Tools\Binn). 필요하면 Microsoft Command Line Utilities 를 따로 설치'
+  } else {
+    $sqlcmd = Join-Path $toolDir 'SQLCMD.EXE'
+    $sqlcmdVer = (Get-Item $sqlcmd).VersionInfo.ProductVersion -replace '\s.*$', ''
+    $out = & $sqlcmd -S $server -E -C -b -h -1 -W -Q 'SET NOCOUNT ON; SELECT 1' 2>&1
+    $inPath = ([Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';' | ForEach-Object { $_.TrimEnd('\') }) -contains $toolDir.TrimEnd('\')
+    if ($LASTEXITCODE -eq 0 -and ($out | Out-String).Trim() -eq '1') {
+      Write-Ok "sqlcmd $sqlcmdVer 접속 확인 ($sqlcmd)$(if (-not $inPath) { ' — 시스템 PATH 에는 없음' })"
+    } else {
+      Write-Warn2 "sqlcmd 로 접속하지 못했습니다: $(($out | Out-String).Trim())"
+    }
+    if (-not $inPath) { Write-Warn2 "시스템 PATH 에 $toolDir 가 없습니다 → sqlcmd 는 전체 경로로 실행" }
+  }
   Write-Host ''
   Write-Host "설치 완료: $server (TCP $Port)$(if ($reboot) { ' — 재부팅 필요 (setup 종료 코드 3010)' })"
   Write-Host "  sa 초기 비밀번호: $saFile (관리자·SYSTEM 만 읽음) → dba-agent mssql_adopt 에 쓰고 바꾸거나 sa 를 끌 것"
   Write-Host "  데이터 $($dirs.Data), 로그 $($dirs.Log), tempdb $($dirs.TempDB), 백업 $($dirs.Backup)"
+  if ($toolDir) { Write-Host "  sqlcmd·bcp: $toolDir — 새로 연 셸에서 PATH 로 실행됨 (이 셸은 설치 전 PATH 라 sqlcmd 를 못 찾음)" }
   if ($Edition -eq 'Developer') { Write-Host '  Developer: 운영(Standard)에 없는 기능 사용 여부는 DB 마다 SELECT * FROM sys.dm_db_persisted_sku_features' }
 } finally {
   if ($mountedIso) { Dismount-DiskImage -ImagePath $mountedIso -ErrorAction SilentlyContinue | Out-Null }
