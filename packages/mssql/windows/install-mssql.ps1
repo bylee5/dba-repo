@@ -23,7 +23,7 @@
     네트워크   TCP 켬(고정 포트 -Port, 기본 1433), 명명된 파이프 끔
     메모리     최대 = 전체 - max(4GB, 10%) (-MaxMemoryMB 로 지정), MAXDOP = setup 권장값
     tempdb     파일 수 = min(8, 논리 CPU), 각 -TempDbFileMB
-    정렬       -Collation (기본 Korean_Wansung_CI_AS)
+    정렬       -Collation (기본 SQL_Latin1_General_CP1_CI_AS)
 
   에디션: Standard(볼륨 라이선스 ISO, 운영) / Developer(무료, 개발·시험 전용, Enterprise 기능 포함).
     Developer 서버에서 Standard 에 없는 기능을 썼는지: SELECT * FROM sys.dm_db_persisted_sku_features (DB 마다)
@@ -45,7 +45,7 @@ param(
   [ValidatePattern('^[A-Za-z][A-Za-z0-9_]{0,15}$')][string]$InstanceName = 'MSSQLSERVER',
   [string]$Root = 'D:\MSSQL',
   [ValidateRange(1, 65535)][int]$Port = 1433,
-  [string]$Collation = 'Korean_Wansung_CI_AS',
+  [string]$Collation = 'SQL_Latin1_General_CP1_CI_AS',
   [int]$MaxMemoryMB,
   [ValidateRange(8, 65536)][int]$TempDbFileMB = 512,
   [string]$SecretDir = 'C:\ProgramData\DBA\mssql',
