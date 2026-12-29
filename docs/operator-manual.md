@@ -39,7 +39,8 @@ s3://<버킷>/
 ├── repos/dba-release.rpm             저장소 등록 패키지 (모든 .repo + 공개키)
 ├── repos/alinux4/                    알리바바용 .repo·dba-release (OSS 주소)
 ├── status/index.html                 현황 페이지
-└── windows/<저장소 ID>/              Windows 배포물 (MSI/zip + SHA256SUMS + LATEST)
+└── windows/<저장소 ID>/              Windows 배포물 (MSI/zip + SHA256SUMS + LATEST,
+                                      SQL Server 는 설치 ISO·패치 exe)
 ```
 
 ### 패키지 규칙 (모든 패키지 공통)
@@ -168,11 +169,22 @@ xtrabackup --backup  --target-dir=/data/backup/full    # 접속·datadir 은 /et
 xtrabackup --prepare --target-dir=/data/backup/full
 ```
 
-명령어는 `/usr/local/bin`의 `xtrabackup`, `xbstream`, `xbcrypt`, `xbcloud` 입니다.
+명령어는 `/usr/local/bin`의 `xtrabackup`, `xbstream`, `xbcrypt`, `xbcloud` 입니다. 압축 백업 해제(`--decompress`)에 쓰는 `zstd` 는 의존성으로 설치됩니다.
 
-pt-binlog-backfill (Percona-Lab): failover·blue/green 전환 뒤 원본 binlog 의 행 변경 중 고른 테이블·종류만 다른 서버에 다시 적용합니다.
-`yum install pt-binlog-backfill` → `pt-binlog-backfill`. binlog 를 읽을 때 `mysqlbinlog`(사내 mysql 패키지)가 필요합니다.
-데이터를 바꾸는 것은 `apply --execute` 뿐이고 그 밖의 명령은 읽기 전용입니다. 원본 저장소에 라이선스 표기가 없어 사내 저장소에만 둡니다.
+pt-binlog-backfill (Percona-Lab): failover·blue/green 전환 뒤 원본 binlog 의 행 변경 중 고른 테이블·종류(삭제 / 입력·수정)만 다른 서버에 다시 적용합니다.
+
+```bash
+yum install pt-binlog-backfill
+pt-binlog-backfill prepare <binlog...> --start-file F --start-position P -o job --deletes db.t --insupd db.t
+pt-binlog-backfill apply job/deletes --target S=/tmp/mysql.sock,u=root          # dry run
+pt-binlog-backfill apply job/deletes --execute --target ...                      # 실제 적용
+pt-binlog-backfill verify <binlog...> --include db.t --target ...
+```
+
+- binlog 를 읽을 때 `mysqlbinlog`(사내 mysql 패키지)가 필요합니다.
+- 데이터를 바꾸는 것은 `apply --execute` 뿐이고 그 밖의 명령은 읽기 전용입니다. binlog 를 쓴 원본 서버(같은 server_id)에는 적용을 거부하고,
+  이미 적용한 파일은 기록(`--log-dir`)을 보고 다시 적용하지 않습니다 (`--resume` 으로 이어서).
+- 원본 저장소에 라이선스 표기가 없어 사내 저장소에만 둡니다.
 
 ### 3.2 PostgreSQL (postgresql19)
 
@@ -570,6 +582,7 @@ dbactl agent list          # <서버 이름>  <env>  online
 | 설정을 고쳤는데 업데이트 후 새 옵션이 없음 | 새 기본값은 `.rpmnew` 에 있음 → 비교 후 반영 |
 | dba-agent 가 online 이 안 됨 | `agent.yaml` 의 5줄, 토큰 만료 여부, controller 방화벽 확인. `journalctl -u dba-agent` |
 | `dbactl` 권한 오류 | 운영자 계정이 `dba-operators` 그룹인지 확인 (재로그인 필요) |
+| SQL Server 설치 직후 `sqlcmd` 를 찾지 못함 | 설치한 창은 설치 전 PATH → 새 PowerShell 창을 열거나 전체 경로(`...\Client SDK\ODBC\170\Tools\Binn\SQLCMD.EXE`)로 실행 |
 
 **FAQ**
 
