@@ -226,12 +226,14 @@ mapfile -t SRC_LIST < <(rpmspec -P "$SPEC" "$@" 2>/dev/null \
 
 # 체크섬 검증 (선택): spec 에 "%global source_checksum sha512" 처럼 적으면
 #   URL Source 마다 벤더가 함께 올린 "<URL>.sha512" 를 받아 비교한다 (원본 보관소에 <파일>.sha512 로 보관).
+#   벤더 파일 이름이 <URL>.sha256sum 처럼 "sum" 으로 끝나면 그대로 적는다 (예: Percona → sha256sum).
 #   보관한 파일도 매번 다시 비교하므로, 받다가 깨진 파일이 보관소에 남아 있어도 빌드 전에 걸러진다.
 SRC_CHECKSUM="$(sed -n 's/^%global[[:space:]]\{1,\}source_checksum[[:space:]]\{1,\}\([a-z0-9]*\).*/\1/p' "$SPEC" | head -1)"
 case "$SRC_CHECKSUM" in
-  ''|md5|sha1|sha256|sha512) ;;
-  *) die "지원하지 않는 source_checksum: $SRC_CHECKSUM (md5, sha1, sha256, sha512)" ;;
+  ''|md5|sha1|sha256|sha512|md5sum|sha1sum|sha256sum|sha512sum) ;;
+  *) die "지원하지 않는 source_checksum: $SRC_CHECKSUM (md5, sha1, sha256, sha512, 끝에 sum 붙인 이름도 가능)" ;;
 esac
+SRC_CHECKSUM_ALG="${SRC_CHECKSUM%sum}"   # 계산에 쓰는 알고리즘 (확장자 sha256sum → sha256)
 # verify_src <검사할 파일> <파일 이름> <URL>  → 일치하면 0
 verify_src() {
   local file="$1" name="$2" url="$3" sumfile="$SRC_DIR/$2.$SRC_CHECKSUM" want got
@@ -242,12 +244,12 @@ verify_src() {
     mv -f "$sumfile.part" "$sumfile"
   fi
   want="$(awk 'NR==1 {print tolower($1)}' "$sumfile")"
-  got="$("${SRC_CHECKSUM}sum" "$file" | awk '{print $1}')"
+  got="$("${SRC_CHECKSUM_ALG}sum" "$file" | awk '{print $1}')"
   [[ "$want" =~ ^[0-9a-f]{32,128}$ ]] || die "체크섬 파일 형식이 올바르지 않습니다: $sumfile"
   if [ "$want" = "$got" ]; then
-    ok "$name ${SRC_CHECKSUM} 일치"
+    ok "$name ${SRC_CHECKSUM_ALG} 일치"
   else
-    printf '\033[1;31m    %s %s 불일치\n      기대: %s\n      실제: %s\033[0m\n' "$name" "$SRC_CHECKSUM" "$want" "$got" >&2
+    printf '\033[1;31m    %s %s 불일치\n      기대: %s\n      실제: %s\033[0m\n' "$name" "$SRC_CHECKSUM_ALG" "$want" "$got" >&2
     return 1
   fi
 }

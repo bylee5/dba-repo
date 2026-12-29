@@ -38,7 +38,7 @@ DB·DBA 도구·모니터링 도구를 **사내 규칙에 맞춘 RPM** 으로 �
 | MongoDB | mongodb83, mongodb90 | O |
 | PostgreSQL | postgresql19 | O |
 | ClickHouse | clickhouse268 (26.8 LTS, 서버+클라이언트 한 패키지, Keeper 제외) | O (마지막 배포 후 30일 지나야) |
-| 클라이언트·도구 | mysqlsh, mongosh2, mongodb-tools100, mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0, datadog-agent7 | O |
+| 클라이언트·도구 | mysqlsh, xtrabackup84, xtrabackup97, mongosh2, mongodb-tools100, mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0, datadog-agent7 | O |
 | DBA 운영 자동화 | dba-agent1 (DB 서버마다 설치), dba-controller1 (관리 서버: dba-controller + dbactl) | O |
 | 모니터링 | prometheus313, alertmanager0, grafana13, node-exporter1, mysqld-exporter0, postgres-exporter0, mongodb-exporter0, sql-exporter0 | O |
 | 저장소 등록 | dba-release (모든 .repo + 서명 공개키) | 저장소 추가 시 |

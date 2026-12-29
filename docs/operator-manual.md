@@ -61,6 +61,7 @@ s3://<버킷>/
 | --- | --- | --- | --- |
 | MySQL | mysql84 / mysql97 / mysql2610 | `mysql` | **꺼짐** (하나만 켬) |
 | MySQL Shell | mysqlsh | `mysql-shell` | 켜짐 |
+| XtraBackup | xtrabackup84 / xtrabackup97 | `percona-xtrabackup` | **꺼짐** (mysql 메이저에 맞는 것 하나만 켬) |
 | MongoDB | mongodb83 / mongodb90 | `mongodb` | **꺼짐** (하나만 켬) |
 | MongoDB 도구 | mongosh2, mongodb-tools100 | `mongosh`, `mongodb-tools` | 켜짐 |
 | PostgreSQL | postgresql19 | `postgresql` | 켜짐 |
@@ -71,7 +72,7 @@ s3://<버킷>/
 | 익스포터 | node-exporter1, mysqld-exporter0, postgres-exporter0, mongodb-exporter0, sql-exporter0 | 같은 이름 | 켜짐 |
 | Datadog | datadog-agent7 | `datadog-agent` | 켜짐 |
 
-- 같은 패키지 이름을 주는 저장소(mysql·mongodb)가 모두 켜져 있으면 yum 이 가장 높은 메이저를 골라 **의도하지 않은 메이저 업그레이드**가 일어날 수 있어 기본으로 꺼 둔다.
+- 같은 패키지 이름을 주는 저장소(mysql·mongodb·xtrabackup)가 모두 켜져 있으면 yum 이 가장 높은 메이저를 골라 **의도하지 않은 메이저 업그레이드**가 일어날 수 있어 기본으로 꺼 둔다.
 - 저장소는 **x86_64 만** 있다. ARM(Graviton) 서버에는 dba-release 가 설치되지 않는다.
 
 ## 2. 저장소 설정
@@ -156,6 +157,17 @@ mysql -uroot -p                 # 접속 후 ALTER USER 로 root 비밀번호 �
 | 감사 플러그인 | server_audit 적재됨, 기록은 OFF (→ 5장) |
 
 MySQL Shell: `yum install mysql-shell` → `mysqlsh` (8.4·9.7 서버 공용).
+
+XtraBackup (Percona): 서버의 mysql 과 같은 메이저 저장소를 켜고 설치합니다. 8.4 는 MySQL 8.4 만, 9.7 은 MySQL 9.7 만 백업합니다.
+
+```bash
+yum config-manager --set-enabled xtrabackup84     # MySQL 9.7 서버는 xtrabackup97
+yum install percona-xtrabackup
+xtrabackup --backup  --target-dir=/data/backup/full    # 접속·datadir 은 /etc/mysql/my.cnf 에서 읽음
+xtrabackup --prepare --target-dir=/data/backup/full
+```
+
+명령어는 `/usr/local/bin`의 `xtrabackup`, `xbstream`, `xbcrypt`, `xbcloud` 입니다.
 
 ### 3.2 PostgreSQL (postgresql19)
 
