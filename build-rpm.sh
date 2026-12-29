@@ -325,7 +325,7 @@ for rpm_file in $(find "$TOPDIR/RPMS" -name '*.rpm'); do
   echo "    크기     : $(du -h "$rpm_file" | cut -f1)"
   echo "    파일 수  : $(rpm -qlp "$rpm_file" 2>/dev/null | wc -l)"
   echo "    Requires :"
-  rpm -qp --requires "$rpm_file" 2>/dev/null | grep -v '^rpmlib(' | sort -u | sed 's/^/      - /'
+  rpm -qp --requires "$rpm_file" 2>/dev/null | grep -v '^rpmlib(' | sort -u | sed 's/^/      - /' || true
 
   # 설치 스크립트(%pre, %post 등) 문법 검사: 오류가 있으면 설치 단계에서 실패하므로 빌드에서 차단
   script_err=0

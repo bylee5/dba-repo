@@ -62,6 +62,7 @@ s3://<버킷>/
 | MySQL | mysql84 / mysql97 / mysql2610 | `mysql` | **꺼짐** (하나만 켬) |
 | MySQL Shell | mysqlsh | `mysql-shell` | 켜짐 |
 | XtraBackup | xtrabackup84 / xtrabackup97 | `percona-xtrabackup` | **꺼짐** (mysql 메이저에 맞는 것 하나만 켬) |
+| binlog 백필 | pt-binlog-backfill0 | `pt-binlog-backfill` | 켜짐 |
 | MongoDB | mongodb83 / mongodb90 | `mongodb` | **꺼짐** (하나만 켬) |
 | MongoDB 도구 | mongosh2, mongodb-tools100 | `mongosh`, `mongodb-tools` | 켜짐 |
 | PostgreSQL | postgresql19 | `postgresql` | 켜짐 |
@@ -168,6 +169,10 @@ xtrabackup --prepare --target-dir=/data/backup/full
 ```
 
 명령어는 `/usr/local/bin`의 `xtrabackup`, `xbstream`, `xbcrypt`, `xbcloud` 입니다.
+
+pt-binlog-backfill (Percona-Lab): failover·blue/green 전환 뒤 원본 binlog 의 행 변경 중 고른 테이블·종류만 다른 서버에 다시 적용합니다.
+`yum install pt-binlog-backfill` → `pt-binlog-backfill`. binlog 를 읽을 때 `mysqlbinlog`(사내 mysql 패키지)가 필요합니다.
+데이터를 바꾸는 것은 `apply --execute` 뿐이고 그 밖의 명령은 읽기 전용입니다. 원본 저장소에 라이선스 표기가 없어 사내 저장소에만 둡니다.
 
 ### 3.2 PostgreSQL (postgresql19)
 
