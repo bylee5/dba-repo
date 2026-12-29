@@ -41,7 +41,7 @@ rpmbuilder/
 │  │  └─ <저장소 ID>/      <저장소 ID>.spec  (+ 이 버전에만 필요한 파일)
 │  ├─ mysql/      common/  mysql84/  mysql97/  mysql2610/  mysqltop0/
 │  ├─ mongodb/    common/  mongodb83/  mongodb90/  mongosh2/  mongodb-tools100/  mongodbtop0/  windows/ (mongosh·tools MSI)
-│  ├─ mssql/      mssqltop0/
+│  ├─ mssql/      mssqltop0/  windows/ (SQL Server 설치 미디어·패치 받기, 무인 설치 install-mssql.ps1)
 │  ├─ oracle/     oracletop0/
 │  ├─ dba/        dba-agent1/  dba-controller1/ (dbaagent: DB 서버 에이전트, 관리 서버 controller·dbactl)
 │  ├─ postgresql/ postgresql19/  postgresqltop0/
@@ -108,5 +108,6 @@ S3 의 `windows/<저장소 ID>/` 에서 받아 SHA256(와 datadog·MongoDB MSI �
 | mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0 | dbtop MSI (서명 없음, SHA256 검증) | `windows/install-dbtop.ps1 -Repo <저장소 ID> -RepoUrl <주소>` (예전 Python 판이 있으면 지움) |
 | windows-exporter0 | 공식 MSI | `packages/prometheus/windows/install-windows-exporter.ps1 -RepoUrl <주소> [-Collectors ...] [-Firewall]` (서비스 windows_exporter, 포트 9182) |
 | sql-exporter0 | 공식 zip | `packages/prometheus/windows/install-sql-exporter.ps1 -RepoUrl <주소>` (서비스 sql_exporter, 포트 9399, 설정 `C:\ProgramData\DBA\sql_exporter`) |
+| mssql2019, mssql2022 | SQL Server 설치 ISO (Microsoft 서명 확인) + `<저장소 ID>-patch` 의 CU·GDR | `packages/mssql/windows/install-mssql.ps1 -RepoUrl <주소> -Edition Standard\|Developer` (관리자, 무인 설치·사내 표준 설정, [운영자 매뉴얼 3.7](docs/operator-manual.md#37-sql-server-windows)) |
 
 `<주소>` = `https://<버킷>.s3.<리전>.amazonaws.com/windows/<저장소 ID>` (로컬/공유 폴더도 가능)

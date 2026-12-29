@@ -1,6 +1,6 @@
 # rpmbuilder 운영자 매뉴얼
 
-> 대상: DB 운영자(DBA) · 기준일: 2026-12-24
+> 대상: DB 운영자(DBA) · 기준일: 2026-12-29
 >
 > 이 문서는 **서버에 저장소를 등록하고, 패키지를 설치·설정·업데이트하고, 문제를 해결하는 방법**을 다룬다.
 > 빌드·자동 배포 구조는 [auto/README.md](../auto/README.md), 패키지 규칙과 폴더 구조는 [README.md](../README.md) 를 본다.
@@ -258,8 +258,35 @@ S3 `windows/<저장소 ID>/` 에서 받아 SHA256(과 벤더 코드 서명)을 �
 | mysqltop0 등 \*top 5종 | `install-dbtop.ps1 -Repo <저장소 ID> -RepoUrl <주소>` |
 | windows-exporter0 | `install-windows-exporter.ps1 -RepoUrl <주소> [-Collectors ...] [-Firewall]` (포트 9182) |
 | sql-exporter0 | `install-sql-exporter.ps1 -RepoUrl <주소>` (포트 9399) |
+| mssql2019, mssql2022 | `install-mssql.ps1 -RepoUrl <주소> -Edition Standard\|Developer` → [3.7](#37-sql-server-windows) |
 
 `<주소>` = `https://<버킷>.s3.<리전>.amazonaws.com/windows/<저장소 ID>`
+
+### 3.7 SQL Server (Windows)
+
+S3 `windows/mssql2019`·`windows/mssql2022` 의 설치 ISO 로 무인 설치하고, `windows/<저장소 ID>-patch` 의 최신 CU 를 함께 적용한다.
+Windows Server 에 **관리자 PowerShell** 로 실행하고, 서버마다 인스턴스 하나를 둔다.
+
+```powershell
+iwr https://<버킷>.s3.<리전>.amazonaws.com/windows/mssql2022/install-mssql.ps1 -OutFile install-mssql.ps1
+.\install-mssql.ps1 -RepoUrl https://<버킷>.s3.<리전>.amazonaws.com/windows/mssql2022 -Edition Standard -DryRun   # 받기·검증·구성 파일까지
+.\install-mssql.ps1 -RepoUrl https://<버킷>.s3.<리전>.amazonaws.com/windows/mssql2022 -Edition Standard -Firewall
+```
+
+| 항목 | 사내 표준 (옵션) |
+| --- | --- |
+| 에디션 | Standard (볼륨 라이선스 ISO, 운영) / Developer (개발·시험 전용) |
+| 데이터·로그·tempdb·백업 | `D:\MSSQL\{Data,Log,TempDB,Backup}` (`-Root`) |
+| 정렬 | `SQL_Latin1_General_CP1_CI_AS` (`-Collation`) |
+| 인증 | 혼합 모드, sysadmin = `BUILTIN\Administrators` |
+| 포트 | TCP 1433 고정 (`-Port`), 명명된 파이프·SQL Browser 끔, `-Firewall` 이면 방화벽 허용 |
+| 메모리·tempdb | 최대 메모리 = 전체 − max(4GB, 10%), tempdb 파일 수 = min(8, CPU) |
+| 패치 | 적용 가능한 최신 CU (`-PatchKind GDR`: GDR 경로, `-NoPatch`: 미디어 빌드 그대로) |
+
+- sa 초기 비밀번호는 무작위로 만들어 `C:\ProgramData\DBA\mssql\sa-initial.txt`(관리자만 읽기)에 남는다. dba-agent 등록 뒤 바꾸거나 sa 를 끈다.
+- 설치 뒤 에디션·빌드·포트와 함께 `sqlcmd`(`...\Client SDK\ODBC\170\Tools\Binn`)로 Windows 인증 접속을 확인한다.
+  설치한 PowerShell 창은 설치 전 PATH 라 `sqlcmd` 를 찾지 못하므로 **새 창**에서 쓴다.
+- 설치 뒤 패치는 dba-agent(`mssql_patch`)가 `windows/<저장소 ID>-patch` 에서 받아 적용한다.
 
 ## 4. 설정 파일
 
