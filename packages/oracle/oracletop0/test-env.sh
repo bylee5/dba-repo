@@ -30,8 +30,8 @@ list_versions() {
 # 검사가 끝나면 지운다. 비밀번호는 검사마다 새로 만드는 일회용 값 (SYS, SYSTEM 공통).
 # 메모리를 2GB 가까이 쓰고 처음 기동에 1~3분 걸린다. CDB 서비스 FREE, PDB 서비스 FREEPDB1.
 ORACLE_IMAGE="${ORACLE_IMAGE:-gvenzl/oracle-free:23-slim-faststart}"
-ORACLE_NET="rpmtest-net-$$"
-ORACLE_NAME="rpmtest-oracle-$$"
+ORACLE_NET="rpmbuilder-test-net-$$-${RANDOM:-0}"
+ORACLE_NAME="rpmbuilder-test-oracle-$$-${RANDOM:-0}"
 
 test_setup() {
   local pw="RpmTest${RANDOM}${RANDOM}x"

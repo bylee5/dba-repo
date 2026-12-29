@@ -67,7 +67,7 @@ if ($Rebuild -or $LASTEXITCODE -ne 0 -or $current -ne $hash) {
 $drive = $Root.Substring(0, 1).ToLower()
 $inner = "/run/desktop/mnt/host/$drive" + ($Root.Substring(2) -replace '\\', '/')
 
-$runArgs = @('run', '--rm', '--init',
+$runArgs = @('run', '--rm', '--init', '--name', "rpmbuilder-dev-$PID",   # 이 프로젝트가 만든 컨테이너는 rpmbuilder- 로 시작
   '-v', "${Root}:${inner}",
   '-v', '/var/run/docker.sock:/var/run/docker.sock',
   '-w', $inner)

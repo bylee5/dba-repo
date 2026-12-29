@@ -28,9 +28,9 @@ list_versions() {
 # 9.7 은 util.loadDump 대상이므로 local_infile 을 켠다.
 MYSQL84_IMAGE="${MYSQL84_IMAGE:-mysql:8.4}"
 MYSQL97_IMAGE="${MYSQL97_IMAGE:-mysql:9.7}"
-MSH_NET="rpmtest-net-$$"
-MSH_DB84="rpmtest-mysql84-$$"
-MSH_DB97="rpmtest-mysql97-$$"
+MSH_NET="rpmbuilder-test-net-$$-${RANDOM:-0}"
+MSH_DB84="rpmbuilder-test-mysql84-$$-${RANDOM:-0}"
+MSH_DB97="rpmbuilder-test-mysql97-$$-${RANDOM:-0}"
 
 test_setup() {
   local pw="RpmTest${RANDOM}${RANDOM}x"

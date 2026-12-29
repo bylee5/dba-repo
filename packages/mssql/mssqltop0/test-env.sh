@@ -29,8 +29,8 @@ list_versions() {
 # 검사가 끝나면 지운다. 비밀번호는 검사마다 새로 만드는 일회용 값.
 # 2022-latest / 2025-latest 는 일부 Docker 버전에서 레이어 풀기 실패(invalid tar header) → 고정 태그 사용
 MSSQL_IMAGE="${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04}"
-MSSQL_NET="rpmtest-net-$$"
-MSSQL_NAME="rpmtest-mssql-$$"
+MSSQL_NET="rpmbuilder-test-net-$$-${RANDOM:-0}"
+MSSQL_NAME="rpmbuilder-test-mssql-$$-${RANDOM:-0}"
 
 test_setup() {
   local pw="Rpm#Test${RANDOM}${RANDOM}x"

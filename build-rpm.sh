@@ -437,7 +437,7 @@ else
   log "빌더 이미지 확인"
   ensure_builder_image
 
-  CONTAINER_NAME="rpmbuild-${TARGET_OS}-$$"
+  CONTAINER_NAME="rpmbuilder-build-${TARGET_OS}-$$-${RANDOM:-0}"   # 이 프로젝트가 만든 컨테이너는 rpmbuilder- 로 시작
   cleanup_container() { "$RUNTIME" rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true; }
   # Ctrl+C 시 컨테이너가 백그라운드에 남지 않도록 정리
   trap 'echo; warn "중단됨: 컨테이너($CONTAINER_NAME) 정리"; cleanup_container; exit 130' INT TERM

@@ -89,7 +89,9 @@ yum 반영: 최대 1시간 (metadata_expire)"
       notify ":x: $tag $repo $nv-$nrel 배포 실패 — S3 는 바뀌지 않음. 로그: $HOST:$lf
 \`\`\`$(grep -E '\[FAIL\]|\[오류\]|error|Error' "$lf" | tail -15)\`\`\`"
     fi
-    docker ps -aq --filter 'name=^rpmtest-' | xargs -r docker rm -f >/dev/null 2>&1 || true
+    # 남은 검사 컨테이너(보조 DB 포함) 정리. rpmtest- 는 예전 이름
+    docker ps -aq --filter 'name=^rpmbuilder-test-' --filter 'name=^rpmtest-' | xargs -r docker rm -f >/dev/null 2>&1 || true
+    docker network ls -q --filter 'name=^rpmbuilder-test-net-' | xargs -r docker network rm >/dev/null 2>&1 || true
   done
 }
 

@@ -349,7 +349,7 @@ RESULT
 sed -i 's/\r$//' "$WORK_DIR/inner-test.sh"
 
 # ---------- 컨테이너 실행 ----------
-CONTAINER_NAME="rpmtest-${TARGET_OS}-${REPO_ID}-$$"
+CONTAINER_NAME="rpmbuilder-test-${TARGET_OS}-${REPO_ID}-$$-${RANDOM:-0}"   # 이 프로젝트가 만든 컨테이너는 rpmbuilder- 로 시작
 RM_OPT=(--rm)
 [ "${KEEP:-0}" = "1" ] && RM_OPT=()
 
