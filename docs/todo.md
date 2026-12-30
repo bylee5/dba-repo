@@ -9,6 +9,7 @@
 | SQL Server 배포물 업로드: mssql2019 (Developer), mssql2019-patch, mssql2022-patch (`publish-s3.sh windows`) | 서버 작업 | 파일 준비됨 |
 | SQL Server 설치 ISO: 2022 Developer (구독 계정), 2019·2022 Standard (볼륨 라이선스 센터) | ISO 제공 필요 |  |
 | SQL Server 첫 실제 설치 (Windows Server EC2) 로 install-mssql.ps1 확인 | 시험 필요 |  |
+| Windows 클라우드 도구 첫 실제 설치로 install-aws-msi.ps1 · install-alibaba-cli.ps1 확인 | 시험 필요 |  |
 | 서버의 S3 접근 방식 (S3 게이트웨이 엔드포인트) · 버킷 공개 범위 | 결정 필요 |  |
 | 알리바바: OSS 버킷·RAM 키 준비, 첫 업로드 | 준비 필요 |  |
 | 현황 페이지에 alinux4 표시 | 미정 |  |
