@@ -20,6 +20,8 @@ LOG_DIR="${LOG_DIR:-/var/log/dba-repo}"
 GPG_NAME="${GPG_NAME:-DBA Package Signing}"         # 서명 키 (gpg 의 이름 또는 키 ID)
 GPG_KEY_FILE_NAME="${GPG_KEY_FILE_NAME:-RPM-GPG-KEY-DBA}"
 SLACK_WEBHOOK_FILE="${SLACK_WEBHOOK_FILE:-/etc/dba-repo/slack-webhook}"
+SLACK_BOT_TOKEN_FILE="${SLACK_BOT_TOKEN_FILE:-/etc/dba-repo/slack-bot-token}"   # xoxb- (있으면 버튼 달린 메시지)
+SLACK_APP_TOKEN_FILE="${SLACK_APP_TOKEN_FILE:-/etc/dba-repo/slack-app-token}"   # xapp- (버튼 클릭 받기)
 # 대상 목록: 기본 OS(al2023)는 targets.conf, 다른 OS 는 targets-<os>.conf (예: targets-alinux4.conf)
 if [ "$TARGET_OS" = al2023 ]; then TARGETS_FILE="${TARGETS_FILE:-$AUTO_DIR/targets.conf}"
 else TARGETS_FILE="${TARGETS_FILE:-$AUTO_DIR/targets-$TARGET_OS.conf}"; fi
@@ -50,16 +52,29 @@ if [ "$TARGET_OS" = al2023 ]; then REPOS_PREFIX="repos"; else REPOS_PREFIX="repo
 log()  { printf '[%s] %s\n' "$(date '+%F %T')" "$*" >&2; }
 die()  { log "[오류] $*"; exit 1; }
 
-# ---------- Slack 알림 (웹훅 파일이 없으면 로그만) ----------
-# notify <종류> <제목> [본문]   종류: ok(성공, 파란색) fail(실패, 빨간색) warn(주의, 주황색) info(알림, 회색)
+# ---------- Slack 알림 (토큰·웹훅 파일이 모두 없으면 로그만) ----------
+# notify <색> <제목> [본문] [종류] [대상]   색: ok(성공, 파란색) fail(실패, 빨간색) warn(주의, 주황색) info(알림, 회색)
+#   종류(slack-alert.py 의 KINDS, 예: deploy_fail)와 대상(예: al2023/mysql84)이 있으면 끄기·묶기 설정을 따른다
+#   봇 토큰과 SLACK_CHANNEL 이 있으면 버튼 달린 메시지로, 없거나 실패하면 웹훅으로 보낸다
 #   attachment 한 개로 보낸다: 제목 예: "[dba-repo] <호스트> mysql84 8.4.14-1 배포 성공", 본문은 Slack mrkdwn (*굵게*)
 #   SLACK_CHANNEL·SLACK_USERNAME·SLACK_ICON 은 레거시 웹훅에서만 적용 (앱 웹훅은 앱에서 정한 채널·이름)
 #   본문의 \n 은 줄바꿈으로 바꾼다. SLACK_PROXY 가 있으면 그 프록시로 보냄 (curl -x)
+slack_env() { export STATE_DIR SLACK_BOT_TOKEN_FILE SLACK_APP_TOKEN_FILE SLACK_CHANNEL="${SLACK_CHANNEL:-}" SLACK_PROXY="${SLACK_PROXY:-}" SLACK_ALLOWED_USERS="${SLACK_ALLOWED_USERS:-}"; }
+slack_py()  { ( slack_env; exec python3 "$AUTO_DIR/slack-alert.py" "$@" ); }
 notify() {
-  local kind="$1" title="$2" text="${3:-}" color
+  local kind="$1" title="$2" text="${3:-}" akind="${4:-}" target="${5:-}" color note rc=0
   text="${text//\\n/$'\n'}"     # 본문의 \n 은 줄바꿈
   case "$kind" in ok) color='#0000FF' ;; fail) color='#FF0000' ;; warn) color='#FFA500' ;; *) color='#808080' ;; esac
   log "알림($kind): $title"
+  if [ -n "$akind" ]; then
+    note="$(slack_py gate "$akind" "$target" "$title")" || rc=$?
+    [ "$rc" -ne 10 ] || { log "    (보내지 않음: $akind $target 끔 또는 묶는 중, 설정: auto/alerts.sh)"; return 0; }
+    [ -z "$note" ] || text="${text:+$text$'\n'}$note"      # 묶는 동안 생략한 알림
+  fi
+  if [ -s "$SLACK_BOT_TOKEN_FILE" ] && [ -n "${SLACK_CHANNEL:-}" ]; then
+    slack_py send "$color" "$title" "$text" "$akind" "$target" && return 0
+    log "    Slack 봇 전송 실패 → 웹훅으로 시도"
+  fi
   [ -s "$SLACK_WEBHOOK_FILE" ] || { log "    (Slack 웹훅 파일 없음: $SLACK_WEBHOOK_FILE)"; return 0; }
   python3 - "$color" "$title" "$text" "${SLACK_CHANNEL:-}" "${SLACK_USERNAME:-dba-repo}" "${SLACK_ICON:-}" <<'PY' \
     | curl -sf --max-time 30 ${SLACK_PROXY:+-x "$SLACK_PROXY"} -H 'Content-Type: application/json' -d @- "$(cat "$SLACK_WEBHOOK_FILE")" >/dev/null \

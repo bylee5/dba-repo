@@ -36,6 +36,7 @@
   - 실패(빨간색): 배포 실패(S3 는 그대로, 실패 항목 발췌), git pull 실패, 처리 중 오류 — 로그 경로
   - 주의(주황색): 전체 보류, 보관 정책 실패, 현황 페이지 갱신 실패
   - 알림(회색): 새 버전 확인 결과, 보관 정책. 새 버전이 없는 날과 30일 배포 간격 대기는 알리지 않음
+  - 메시지 버튼으로 종류별 끄기, 같은 알림 1일·7일 묶기 (Slack 앱 Socket Mode, `dba-repo-slack.service`). 서버에서는 `bash auto/alerts.sh`
   - 웹훅 주소는 빌드 서버 `/etc/dba-repo/slack-webhook` (0600, git 에 없음). 시험: `bash auto/notify-test.sh`
 
 ## 3. 현황 페이지

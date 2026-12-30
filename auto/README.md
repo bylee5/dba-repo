@@ -39,6 +39,10 @@ s3://dba-repo/
 | `release.sh <저장소> <버전>` | 빌드 · 검사 · 배포 하나 |
 | `publish-s3.sh` | 서명 · 업로드 (`key`, `push`, `bootstrap`, `repofile`, `release`, `windows`, `oss`) |
 | `build-release.sh <저장소>...` | 저장소 등록 패키지 dba-release 빌드 (`publish-s3.sh release` 가 호출) |
+| `alerts.sh` | Slack 알림 종류별 켜기·끄기, 반복 묶기 ([Slack 알림 설정](#slack-알림-설정)) |
+| `slack-alert.py` | 알림 설정 적용, 버튼 메시지 전송, 버튼 클릭 처리 (`notify`, `alerts.sh` 가 호출) |
+| `slack-app-manifest.yaml`, `slack-requirements.txt` | Slack 앱 정의, 버튼 서비스용 라이브러리 (sha256 고정) |
+| `dba-repo-slack.service` | 버튼 클릭을 받는 상시 서비스 (systemd) |
 | `gpg-init.sh` | 서명 키 생성 (처음 한 번) |
 | `status-page.sh` | 현황 페이지 데이터 수집 → `status-render.py` 로 HTML → S3 `status/index.html` |
 | `dba-repo-auto.{service,timer}` | systemd 유닛 |
@@ -94,11 +98,46 @@ systemctl start dba-repo-auto        # 바로 한 번 실행
 | 수동 실행 | `systemctl start dba-repo-auto` / 로그 `journalctl -u dba-repo-auto`, `/var/log/dba-repo/<날짜>/` |
 | 확인만 | `bash auto/check-updates.sh [저장소 ID]` |
 | Slack 알림 모양 시험 | `bash auto/notify-test.sh` (예시 4개: 성공·실패·주의·알림, 배포는 하지 않음) |
+| Slack 알림 설정 보기·바꾸기 | `bash auto/alerts.sh` ([Slack 알림 설정](#slack-알림-설정)) |
 | 특정 버전 배포 | `bash auto/release.sh mysql84 8.4.14` (같은 버전 재빌드: `... 8.4.13.1 5`, Release 지정) |
 | Windows 배포물 올리기 | `bash auto/publish-s3.sh windows <저장소 ID>` (`dist/windows/<저장소 ID>`, 설치 스크립트 포함) |
 | 보관 정책 확인 (지우지 않음) | `bash auto/publish-s3.sh prune [저장소 ID...]` (정리: `--delete`, [보관 정책](#보관-정책-prune)) |
 | 새 저장소를 올린 뒤 dba-release 갱신 | `bash auto/publish-s3.sh release` (S3 의 저장소 전부, 버전 = 날짜) |
 | spec·설정 수정 후 재배포 (Release 올림) | 수동: `REL=N bash build-rpm.sh ...` → `publish-s3.sh push <저장소> <rpm>` |
+
+## Slack 알림 설정
+
+알림 메시지 아래 버튼으로 그 자리에서 설정합니다. 채널의 모두에게 적용되고, 누른 사람과 기한이 메시지에 남습니다.
+
+| 버튼 | 동작 |
+|---|---|
+| 1일 묶기 · 7일 묶기 | 같은 종류·같은 대상(예: `mysql84` 배포 실패)의 알림을 그 기간 보내지 않고 모아 둠. 기간이 끝나면 생략한 횟수와 제목(최근 5개)을 다음 매일 실행 때 알림 |
+| 이 종류 끄기 | 그 종류(예: 배포 성공)를 모든 저장소에서 끔. 다시 켤 때까지 보내지 않음 |
+| 알림 설정 | 종류별 켜짐/끔과 묶는 중인 목록을 누른 사람에게만 보여 줌. 여기서 다시 켜거나 해제 |
+
+끄거나 묶어도 배포와 로그(`/var/log/dba-repo/`)는 그대로입니다. 서버에서는 `bash auto/alerts.sh` 로 같은 설정을 다룹니다
+(`off deploy_ok`, `on deploy_ok`, `mute deploy_fail al2023/mysql84 7`). 설정은 `$STATE_DIR/alerts.json` 에 저장됩니다.
+
+**준비 (처음 한 번).** 웹훅만 있으면 알림은 버튼 없이 가고, `alerts.sh` 설정은 적용됩니다.
+
+1. https://api.slack.com/apps → Create New App → From a manifest → `auto/slack-app-manifest.yaml` 붙여 넣기 → Install to Workspace (관리자 승인이 필요할 수 있음)
+2. OAuth & Permissions 의 Bot User OAuth Token(`xoxb-`)과, Basic Information → App-Level Tokens 에서 `connections:write` 로 만든 토큰(`xapp-`)을 복사
+3. 알림 채널에서 `/invite @dba-repo`, 채널 정보 맨 아래의 채널 ID(`C…`)를 확인
+4. 빌드 서버 (root):
+
+```bash
+(umask 077; vi /etc/dba-repo/slack-bot-token)    # xoxb-… 한 줄
+(umask 077; vi /etc/dba-repo/slack-app-token)    # xapp-… 한 줄
+vi /etc/dba-repo/auto.conf                       # SLACK_CHANNEL=C…  (필요하면 SLACK_PROXY, SLACK_ALLOWED_USERS)
+bash auto/alerts.sh setup                        # slack_sdk 설치 (PyPI, $STATE_DIR/slack-venv)
+cp auto/dba-repo-slack.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now dba-repo-slack
+journalctl -u dba-repo-slack -n 5                # "Slack 연결됨 (Socket Mode)"
+bash auto/notify-test.sh                         # 버튼 확인 (실제 설정에 적용되므로 끝나면 "해제")
+```
+
+서버에서 Slack 으로 나가는 HTTPS(`slack.com`, `wss-primary.slack.com` 등 `*.slack.com`)만 있으면 되고, 들어오는 연결은 필요 없습니다.
+`auto.conf` 를 고치면 `systemctl restart dba-repo-slack` 을 합니다. 서비스가 멈춰도 알림은 가고 버튼만 동작하지 않습니다.
 
 ## 보관 정책 (prune)
 

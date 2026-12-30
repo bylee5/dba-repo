@@ -1,0 +1,19 @@
+# Slack 앱 만들기: https://api.slack.com/apps → Create New App → From a manifest 에 붙여 넣기
+#   버튼은 Socket Mode (서버 → Slack 으로 나가는 연결)로 받으므로 공개 주소가 필요 없음
+display_information:
+  name: dba-repo
+  description: DBA package repository alerts
+features:
+  bot_user:
+    display_name: dba-repo
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+settings:
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true
+  org_deploy_enabled: false
+  token_rotation_enabled: false

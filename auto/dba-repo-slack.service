@@ -1,0 +1,17 @@
+# /etc/systemd/system/dba-repo-slack.service
+#   Slack 알림의 버튼(묶기·끄기·알림 설정) 클릭을 받아 적용. 멈춰 있어도 알림과 배포에는 영향 없음
+#   준비: bash auto/alerts.sh setup   로그: journalctl -u dba-repo-slack
+[Unit]
+Description=DBA package repository: Slack alert buttons (Socket Mode)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/dba-repo/slack-app-token
+
+[Service]
+ExecStart=/usr/bin/bash /root/rpm_test/dba-repo/auto/alerts.sh listen
+WorkingDirectory=/root/rpm_test/dba-repo
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

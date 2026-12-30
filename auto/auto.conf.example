@@ -20,6 +20,11 @@ GPG_NAME="DBA Package Signing"
 # Slack Incoming Webhook URL 을 담은 파일 (0600)
 SLACK_WEBHOOK_FILE=/etc/dba-repo/slack-webhook
 # 알림 모양: 색 막대 + 제목 + 본문 (성공 파란색, 실패 빨간색, 주의 주황색, 알림 회색)
+# 메시지 버튼(1일·7일 묶기, 이 종류 끄기, 알림 설정)을 쓰려면 Slack 앱(auto/slack-app-manifest.yaml)의 토큰 두 개:
+#   /etc/dba-repo/slack-bot-token (xoxb-), /etc/dba-repo/slack-app-token (xapp-), 0600. SLACK_CHANNEL 에는 채널 ID
+#   봇 전송이 실패하면 위 웹훅으로 보냄 (버튼 없음)
+#SLACK_CHANNEL=C0123456789
+#SLACK_ALLOWED_USERS="U0123456789"     # 버튼을 누를 수 있는 사용자 ID (공백 구분, 비우면 채널의 모두)
 # 채널·보낸 이름·아이콘은 레거시 웹훅에서만 적용 (Slack 앱 웹훅은 앱에서 정한 채널·이름이 쓰임)
 #SLACK_CHANNEL="#dba-repo"
 #SLACK_USERNAME=dba-repo

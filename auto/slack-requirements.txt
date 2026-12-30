@@ -1,0 +1,2 @@
+# 버튼 서비스(alerts.sh listen)가 쓰는 라이브러리. 의존 패키지 없음, sha256 고정
+slack_sdk==3.53.0 --hash=sha256:6f888678c026d06872d583b3b3cfc9f069b4431fbca1e97f953f50fd6d7ae6bb
