@@ -93,7 +93,7 @@ yum install -y https://<버킷>.oss-cn-hangzhou-internal.aliyuncs.com/repos/alin
 
 - 모든 `.repo` 와 서명 공개키(`RPM-GPG-KEY-DBA`)가 등록된다. `gpgcheck=1` 이라 서명이 맞지 않는 RPM 은 설치되지 않는다.
 - 새 저장소가 생기면 `yum update dba-release` 로 받는다. `.repo` 는 noreplace 설정이라 **켜고 끈 상태는 유지**된다.
-- 알리바바 저장소는 현재 postgresql19 만 있다.
+- 알리바바 저장소에는 현재 postgresql19, aliyun-cli3, ossutil2 가 있다.
 
 ### 2.2 MySQL·MongoDB 저장소 켜기
 
@@ -592,7 +592,7 @@ dbactl agent list          # <서버 이름>  <env>  online
 | --- | --- |
 | 최신 | S3 최신 = 벤더 최신 |
 | 새 버전 | 벤더에 새 버전이 있음 (다음 자동 배포 대상) |
-| 대기 | 배포 간격 대기 중 (ClickHouse: 마지막 배포 후 30일) |
+| 대기 | 배포 간격 대기 중 (ClickHouse·AWS CLI·Aliyun CLI: 마지막 배포 후 30일) |
 | 보류 | 빌드 서버에서 배포를 멈춤 (hold) |
 | 오류 | 빌드·검사 실패 → S3 는 바뀌지 않음 |
 | 수동 | 자동 배포 대상이 아님 (예: mysql2610) |
@@ -625,6 +625,7 @@ dbactl agent list          # <서버 이름>  <env>  online
 | dba-agent 가 online 이 안 됨 | `agent.yaml` 의 5줄, 토큰 만료 여부, controller 방화벽 확인. `journalctl -u dba-agent` |
 | `dbactl` 권한 오류 | 운영자 계정이 `dba-operators` 그룹인지 확인 (재로그인 필요) |
 | SQL Server 설치 직후 `sqlcmd` 를 찾지 못함 | 설치한 창은 설치 전 PATH → 새 PowerShell 창을 열거나 전체 경로(`...\Client SDK\ODBC\170\Tools\Binn\SQLCMD.EXE`)로 실행 |
+| `sudo aws` 가 다른 버전으로 실행됨 | secure_path 에 `/usr/local/bin` 이 없으면 OS 의 `/usr/bin/aws` → `sudo /usr/local/bin/aws` |
 
 **FAQ**
 
