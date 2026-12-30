@@ -80,7 +80,7 @@ case "$TARGET_OS" in
   *)      die "대상 OS는 el9, al2023, alinux4 중 하나여야 합니다: $TARGET_OS" ;;
 esac
 BASE_IMAGE="${BASE_IMAGE:-$DEFAULT_BASE_IMAGE}"
-BUILDER_IMAGE="${BUILDER_IMAGE:-rpmbuilder:$TARGET_OS}"
+BUILDER_IMAGE="${BUILDER_IMAGE:-dba-repo-build:$TARGET_OS}"
 IMAGE_MAX_AGE_DAYS="${IMAGE_MAX_AGE_DAYS:-7}"
 DNF_CACHE_VOLUME="rpmbuild-dnfcache-$TARGET_OS"
 
@@ -378,7 +378,7 @@ ensure_builder_image() {
   elif ! "$RUNTIME" image inspect "$BUILDER_IMAGE" >/dev/null 2>&1; then
     need=1; reason="이미지 없음, 최초 생성"
   else
-    built="$("$RUNTIME" image inspect -f '{{ index .Config.Labels "rpmbuilder.built-epoch" }}' "$BUILDER_IMAGE" 2>/dev/null || true)"
+    built="$("$RUNTIME" image inspect -f '{{ index .Config.Labels "dba-repo.built-epoch" }}' "$BUILDER_IMAGE" 2>/dev/null || true)"
     [[ "$built" =~ ^[0-9]+$ ]] || built=0
     age=$(( ( $(date +%s) - built ) / 86400 ))
     if [ "$age" -ge "$IMAGE_MAX_AGE_DAYS" ]; then
@@ -411,9 +411,9 @@ RUN set -eux; \
     dnf -y upgrade; \
     echo 'keepcache=1' >> /etc/dnf/dnf.conf; \
     dnf clean all
-LABEL rpmbuilder.built-epoch="${BUILT_EPOCH}" \
-      rpmbuilder.base-image="${BASE_IMAGE}" \
-      rpmbuilder.purpose="rpmbuild"
+LABEL dba-repo.built-epoch="${BUILT_EPOCH}" \
+      dba-repo.base-image="${BASE_IMAGE}" \
+      dba-repo.purpose="rpmbuild"
 DOCKERFILE
 
   "$RUNTIME" build --pull \
@@ -437,7 +437,7 @@ else
   log "빌더 이미지 확인"
   ensure_builder_image
 
-  CONTAINER_NAME="rpmbuilder-build-${TARGET_OS}-$$-${RANDOM:-0}"   # 이 프로젝트가 만든 컨테이너는 rpmbuilder- 로 시작
+  CONTAINER_NAME="dba-repo-build-${TARGET_OS}-$$-${RANDOM:-0}"   # 이 프로젝트가 만든 컨테이너는 dba-repo- 로 시작
   cleanup_container() { "$RUNTIME" rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true; }
   # Ctrl+C 시 컨테이너가 백그라운드에 남지 않도록 정리
   trap 'echo; warn "중단됨: 컨테이너($CONTAINER_NAME) 정리"; cleanup_container; exit 130' INT TERM

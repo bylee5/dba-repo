@@ -50,7 +50,7 @@ $Suffix = '-x86_64.msi'
 
 # 정식 버전 목록 (rc, beta 제외), 낮은 버전 → 높은 버전
 function Get-Versions($cfg) {
-  $items = Invoke-RestMethod -Uri $cfg.Tags -UseBasicParsing -Headers @{ 'User-Agent' = 'rpmbuilder' }
+  $items = Invoke-RestMethod -Uri $cfg.Tags -UseBasicParsing -Headers @{ 'User-Agent' = 'dba-repo' }
   @($items | ForEach-Object { $_.($cfg.TagField) -replace '^(refs/tags/)?v?', '' } |
     Where-Object { $_ -match "^$($cfg.Major)\.\d+\.\d+$" } | Sort-Object -Unique { [version]$_ })
 }

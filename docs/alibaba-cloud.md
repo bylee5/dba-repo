@@ -1,4 +1,4 @@
-# rpmbuilder 알리바바 클라우드
+# dba-repo 알리바바 클라우드
 
 > 대상: DBA 팀 · 기준일: 2026-12-30 · 상태: 진행 중 · 빌드 서버 설정: [auto/README.md — 알리바바 클라우드](../auto/README.md#알리바바-클라우드-alibaba-cloud-linux-4--oss)
 

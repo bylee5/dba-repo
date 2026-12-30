@@ -63,11 +63,11 @@ if ($Rebuild -or $LASTEXITCODE -ne 0 -or $current -ne $hash) {
 }
 
 # ---------- 실행 ----------
-# D:\claude\rpmbuilder → /run/desktop/mnt/host/d/claude/rpmbuilder
+# D:\work\dba-repo → /run/desktop/mnt/host/d/work/dba-repo
 $drive = $Root.Substring(0, 1).ToLower()
 $inner = "/run/desktop/mnt/host/$drive" + ($Root.Substring(2) -replace '\\', '/')
 
-$runArgs = @('run', '--rm', '--init', '--name', "rpmbuilder-dev-$PID",   # 이 프로젝트가 만든 컨테이너는 rpmbuilder- 로 시작
+$runArgs = @('run', '--rm', '--init', '--name', "dba-repo-dev-$PID",   # 이 프로젝트가 만든 컨테이너는 dba-repo- 로 시작
   '-v', "${Root}:${inner}",
   '-v', '/var/run/docker.sock:/var/run/docker.sock',
   '-w', $inner)

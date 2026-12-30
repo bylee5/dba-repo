@@ -65,7 +65,7 @@ function Get-AutoVersions($r, $cfg) {
     return @([IO.File]::ReadAllText($OssSums) -split "`n" | Where-Object { $_ -match '  ossutil-(\d+\.\d+\.\d+)-windows-amd64\.zip\s*$' } |
       ForEach-Object { $Matches[1] } | Sort-Object -Unique { [version]$_ })
   }
-  $rels = Invoke-RestMethod 'https://api.github.com/repos/aliyun/aliyun-cli/releases?per_page=20' -UseBasicParsing -Headers @{ 'User-Agent' = 'rpmbuilder' }
+  $rels = Invoke-RestMethod 'https://api.github.com/repos/aliyun/aliyun-cli/releases?per_page=20' -UseBasicParsing -Headers @{ 'User-Agent' = 'dba-repo' }
   $want = @()
   foreach ($v in @($rels | Where-Object { -not $_.prerelease -and -not $_.draft } | ForEach-Object { $_.tag_name -replace '^v', '' } |
                    Where-Object { $_ -match '^3\.\d+\.\d+$' } | Sort-Object -Descending { [version]$_ })) {

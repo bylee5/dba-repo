@@ -50,7 +50,7 @@ $Repos = [ordered]@{
 
 function Get-AwsCliVersions {
   # GitHub 태그 2.X.Y (높은 → 낮은 10개). 비인증 API 호출 한 번
-  $tags = Invoke-RestMethod 'https://api.github.com/repos/aws/aws-cli/tags?per_page=100' -UseBasicParsing -Headers @{ 'User-Agent' = 'rpmbuilder' }
+  $tags = Invoke-RestMethod 'https://api.github.com/repos/aws/aws-cli/tags?per_page=100' -UseBasicParsing -Headers @{ 'User-Agent' = 'dba-repo' }
   @($tags | ForEach-Object name | Where-Object { $_ -match '^2\.\d+\.\d+$' } | Sort-Object -Descending { [version]$_ } | Select-Object -First 10)
 }
 function Get-CwLatest {

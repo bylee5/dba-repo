@@ -43,7 +43,7 @@ $Repos = [ordered]@{
     Prefix = 'sql-exporter-'; Suffix = '-x86_64.zip'
   }
 }
-$Headers = @{ 'User-Agent' = 'rpmbuilder' }
+$Headers = @{ 'User-Agent' = 'dba-repo' }
 
 # 정식 릴리스 버전 목록 (rc 등 제외), 낮은 → 높은
 function Get-Versions($cfg) {

@@ -29,8 +29,8 @@ list_versions() {
 # 검사가 끝나면 지운다. 비밀번호는 검사마다 새로 만드는 일회용 값.
 # MySQL 8.4 기본 인증(caching_sha2_password)과 자동 생성 TLS 인증서로 접속을 확인한다.
 MYSQL_IMAGE="${MYSQL_IMAGE:-mysql:8.4}"
-MYSQL_NET="rpmbuilder-test-net-$$-${RANDOM:-0}"
-MYSQL_NAME="rpmbuilder-test-mysql-$$-${RANDOM:-0}"
+MYSQL_NET="dba-repo-test-net-$$-${RANDOM:-0}"
+MYSQL_NAME="dba-repo-test-mysql-$$-${RANDOM:-0}"
 
 test_setup() {
   local pw="RpmTest${RANDOM}${RANDOM}x"

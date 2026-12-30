@@ -1,4 +1,4 @@
-# rpmbuilder 구조와 자동 배포
+# dba-repo 구조와 자동 배포
 
 > 대상: DBA 팀 · 기준일: 2026-12-30 · 상세: [auto/README.md](../auto/README.md)
 
@@ -19,7 +19,7 @@
 - **빌드**: spec 하나 → RPM. 대상 OS 컨테이너에서 빌드하므로 빌드 서버 OS 와 무관
 - **원본 검증**: 벤더가 체크섬을 주는 제품은 내려받은 파일을 비교 (ClickHouse sha512, Percona `.sha256sum`, GitHub 릴리스 `SHA256SUMS`), 분리 서명을 주면 벤더 공개키로 확인 (AWS CloudWatch agent·AWS CLI), 문서에만 체크섬이 있으면 그 값을 저장소에 기록 (ossutil). Windows 배포물은 SHA256 과 벤더 코드 서명(Microsoft·MongoDB·Datadog·Amazon)
 - **검사**: 이전 버전 설치 → 기동·접속 → 새 버전으로 업데이트 → 설정·데이터 보존 확인 → 삭제. 제품마다 30~90개 항목. 백업·복구 도구는 사내 mysql 패키지로 실제 백업·복원(XtraBackup)이나 binlog 재적용(pt-binlog-backfill)까지 확인
-- **컨테이너 이름**: 빌드·검사 컨테이너와 네트워크는 `rpmbuilder-build-*`, `rpmbuilder-test-*`, `rpmbuilder-dev-*` (다른 컨테이너와 구분, 남은 것 정리)
+- **컨테이너 이름**: 빌드·검사 컨테이너와 네트워크는 `dba-repo-build-*`, `dba-repo-test-*`, `dba-repo-dev-*` (다른 컨테이너와 구분, 남은 것 정리)
 - **배포 순서**: RPM → repodata → repomd.xml → 서명 (yum 이 반쯤 갱신된 저장소를 읽지 않도록). 옛 RPM 은 기본으로 지우지 않음 → 문제 시 `yum downgrade` (보관 정책: 최근 5개 버전만 남기는 정리 기능이 있으나 기본은 확인만, [auto/README.md — 보관 정책](../auto/README.md#보관-정책-prune))
 
 ## 2. 자동 배포

@@ -8,8 +8,8 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/root/rpm_test/rpmbuilder/auto/run-daily.sh
-WorkingDirectory=/root/rpm_test/rpmbuilder
+ExecStart=/root/rpm_test/dba-repo/auto/run-daily.sh
+WorkingDirectory=/root/rpm_test/dba-repo
 Nice=10
 # MySQL 여러 개를 빌드·검사하면 몇 시간 걸릴 수 있음
 TimeoutStartSec=20h

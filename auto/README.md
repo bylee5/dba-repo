@@ -55,7 +55,7 @@ curl -sSLo /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_6
 aws sts get-caller-identity          # EC2 인스턴스 역할 확인
 
 # 2) 코드
-cd /root/rpm_test && git clone https://github.com/bylee5/rpmbuilder.git && cd rpmbuilder
+mkdir -p /root/rpm_test && cd /root/rpm_test && git clone https://github.com/bylee5/dba-repo.git && cd dba-repo
 
 # 3) 설정 (비밀값은 git 에 넣지 않음)
 install -d -m 700 /etc/dba-repo

@@ -1,4 +1,4 @@
-# rpmbuilder 남은 일
+# dba-repo 남은 일
 
 > 기준일: 2026-12-30
 

@@ -1,7 +1,9 @@
-# rpmbuilder: 사내 YUM 저장소용 RPM 빌드·검사
+# dba-repo: DBA 패키지 저장소 (RPM · Windows 배포물) 빌드·검사·배포
 
 벤더 tarball(또는 소스, 공식 RPM)을 사내 규칙으로 RPM 으로 만들고, 깨끗한 컨테이너에서
 설치 → 기동 → 업데이트 → 삭제까지 검사한 뒤 S3 YUM 저장소에 올린다.
+Windows 서버용 배포물(MSI·zip, SQL Server 설치 미디어·패치)도 같은 S3 의 `windows/` 에 둔다.
+(예전 이름 rpmbuilder. GitHub 옛 주소는 새 주소로 넘어간다)
 
 사내 패키지 규칙: 제품 이름 그대로(`mysql`, `mongodb` ...), `Epoch: 2`, `Release: N.DBA`,
 `/opt/<제품>` 설치 + `/usr/local/bin` 링크, 설정은 `/etc/<제품>/` (noreplace), 데이터는 `/data/<제품>/`.
@@ -21,7 +23,7 @@
 ## 폴더 구조
 
 ```
-rpmbuilder/
+dba-repo/
 ├─ build-rpm.sh            spec 하나 → RPM (대상 OS 컨테이너에서 빌드, 저장소 갱신)
 ├─ test-rpm.sh             빌드 → 저장소 → 설치/기동/업데이트/삭제 검사
 ├─ auto/                   매일 새 버전 확인 → 빌드·검사 → 서명 → S3 배포 (auto/README.md)
