@@ -5,6 +5,7 @@
 | 항목 | 담당 | 상태 |
 | --- | --- | --- |
 | 빌드 서버에서 첫 업로드(bootstrap), dba-release 배포, IAM `status/*` 권한 | 서버 작업 | 보류 중 |
+| Slack 웹훅 등록 (알림 채널의 Incoming Webhook) → `bash auto/notify-test.sh` 로 확인 | 서버 작업 |  |
 | 새 저장소 첫 업로드: xtrabackup84, xtrabackup97, pt-binlog-backfill0, cloudwatch-agent1, aws-cli2, alinux4 의 aliyun-cli3·ossutil2 (`bootstrap` → `release`), Windows aws-cli2·cloudwatch-agent1·aliyun-cli3·ossutil2 (`publish-s3.sh windows`) | 서버 작업 | 보류 중 |
 | SQL Server 배포물 업로드: mssql2019 (Developer), mssql2019-patch, mssql2022-patch (`publish-s3.sh windows`) | 서버 작업 | 파일 준비됨 |
 | SQL Server 설치 ISO: 2022 Developer (구독 계정), 2019·2022 Standard (볼륨 라이선스 센터) | ISO 제공 필요 |  |

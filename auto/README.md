@@ -60,7 +60,9 @@ mkdir -p /root/rpm_test && cd /root/rpm_test && git clone https://github.com/byl
 # 3) 설정 (비밀값은 git 에 넣지 않음)
 install -d -m 700 /etc/dba-repo
 install -m 600 auto/auto.conf.example /etc/dba-repo/auto.conf      # 필요한 값 수정
-(umask 077; echo 'https://hooks.slack.com/services/...' > /etc/dba-repo/slack-webhook)
+(umask 077; vi /etc/dba-repo/slack-webhook)   # Slack Incoming Webhook 주소 한 줄 (셸 기록에 남지 않게 편집기로)
+#    프록시를 거쳐야 하면 auto.conf 에 SLACK_PROXY=http://<프록시>:<포트>
+bash auto/notify-test.sh             # 알림 모양 시험: [테스트] 4개 (배포는 하지 않음)
 
 # 4) 서명 키 → 개인키 백업 파일은 서버 밖으로 옮기고 지울 것
 bash auto/gpg-init.sh
