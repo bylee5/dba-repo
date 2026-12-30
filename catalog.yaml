@@ -156,3 +156,9 @@ monitoring:
       verify: "sha256 (다운로드 페이지, 현재 빌드에서 자동 검증 안 함)", notes: "OSS 판. 공식 RPM 과 같은 이름(Epoch 2 로 우선). /opt/grafana, 설정 /etc/grafana/grafana.ini(0640), 데이터 /data/grafana/{data,logs,plugins}, 서비스 grafana-server(포트 3000). 사용 통계·업데이트 확인 끔. 업데이트 시 재시작하지 않음" }
   - { package: windows-exporter,     repo: windows/windows-exporter0, status: done, source_type: msi, vendor: prometheus-community, page: https://github.com/prometheus-community/windows_exporter/releases,
       verify: "릴리스 sha256sums.txt + MSI 제품 정보", notes: "MSI 는 자체 인증서 서명이라 Authenticode 대신 체크섬으로 검증. 이름만 정리(windows-exporter-<버전>-x86_64.msi). 서비스 windows_exporter(포트 9182), 설치 옵션 -Collectors/-ListenPort/-Firewall. packages/prometheus/windows/fetch-windows.ps1, install-windows-exporter.ps1" }
+
+aws:
+  - { package: amazon-cloudwatch-agent, repo: cloudwatch-agent1, status: done, source_type: rpm, vendor: Amazon, page: https://github.com/aws/amazon-cloudwatch-agent/releases,
+      verify: "분리 서명 .sig + Amazon CloudWatch Agent 공개키(지문 9376 16F3 … 3B78 9C72, spec %prep)", notes: "공식 RPM 의 파일·권한·스크립트를 그대로 옮기고 Epoch 2·N.DBA 만 변경(AL2023 기본 저장소 패키지보다 우선). 공식 버전 1.300075.0b2061 → RPM 1.300075.0.2061. 과거 버전 빌드 번호를 알 수 없어 최신(info/latest/CWAGENT_VERSION)만 따라감. /usr/lib/.build-id 는 뺌. 에이전트 설정 JSON 은 서버에서 작성(amazon-cloudwatch-agent-ctl -a fetch-config). 검사: 설정 변환·검증, cwagent 계정으로 실행(AWS 로 전송 안 함), 재설치 시 common-config.toml 보존" }
+  - { package: aws-cli-v2,           repo: aws-cli2, status: done, source_type: tarball, vendor: Amazon, page: https://github.com/aws/aws-cli/tags,
+      verify: "분리 서명 .sig + AWS CLI Team 공개키(지문 FB5D B77F … 4672 475C, 만료 2027-07-01, spec %prep)", notes: "공식 zip 의 aws/dist(내장 Python)를 /opt/aws-cli/dist 에, /usr/local/bin/aws·aws_completer 링크, bash 자동완성(profile.d). AL2023 기본 awscli-2(/usr/bin/aws)와 함께 설치 가능하고 PATH 에서 우선. 이름이 aws-cli 가 아닌 이유: awscli-2 가 aws-cli·awscli 를 Obsoletes. 거의 매일 새 버전 → 마지막 배포 후 30일 지나야 배포" }

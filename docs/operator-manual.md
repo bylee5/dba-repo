@@ -1,6 +1,6 @@
 # rpmbuilder 운영자 매뉴얼
 
-> 대상: DB 운영자(DBA) · 기준일: 2026-12-29
+> 대상: DB 운영자(DBA) · 기준일: 2026-12-30
 >
 > 이 문서는 **서버에 저장소를 등록하고, 패키지를 설치·설정·업데이트하고, 문제를 해결하는 방법**을 다룬다.
 > 빌드·자동 배포 구조는 [auto/README.md](../auto/README.md), 패키지 규칙과 폴더 구조는 [README.md](../README.md) 를 본다.
@@ -73,6 +73,7 @@ s3://<버킷>/
 | 모니터링 | prometheus313, alertmanager0, grafana13 | `prometheus`, `alertmanager`, `grafana` | 켜짐 |
 | 익스포터 | node-exporter1, mysqld-exporter0, postgres-exporter0, mongodb-exporter0, sql-exporter0 | 같은 이름 | 켜짐 |
 | Datadog | datadog-agent7 | `datadog-agent` | 켜짐 |
+| AWS 도구 | cloudwatch-agent1, aws-cli2 | `amazon-cloudwatch-agent`, `aws-cli-v2` | 켜짐 |
 
 - 같은 패키지 이름을 주는 저장소(mysql·mongodb·xtrabackup)가 모두 켜져 있으면 yum 이 가장 높은 메이저를 골라 **의도하지 않은 메이저 업그레이드**가 일어날 수 있어 기본으로 꺼 둔다.
 - 저장소는 **x86_64 만** 있다. ARM(Graviton) 서버에는 dba-release 가 설치되지 않는다.
@@ -299,6 +300,31 @@ iwr https://<버킷>.s3.<리전>.amazonaws.com/windows/mssql2022/install-mssql.p
 - 설치 뒤 에디션·빌드·포트와 함께 `sqlcmd`(`...\Client SDK\ODBC\170\Tools\Binn`)로 Windows 인증 접속을 확인한다.
   설치한 PowerShell 창은 설치 전 PATH 라 `sqlcmd` 를 찾지 못하므로 **새 창**에서 쓴다.
 - 설치 뒤 패치는 dba-agent(`mssql_patch`)가 `windows/<저장소 ID>-patch` 에서 받아 적용한다.
+
+### 3.8 AWS 도구 (CloudWatch agent, AWS CLI)
+
+CloudWatch agent 는 공식 RPM 을 그대로 옮기고 이름·버전 규칙만 바꾼 패키지입니다.
+
+```bash
+yum install amazon-cloudwatch-agent
+# 설정 JSON 작성 (마법사: /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-config-wizard)
+amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/etc/cwagent/config.json   # 검증 → 적용 → 시작
+amazon-cloudwatch-agent-ctl -a status
+```
+
+- EC2 인스턴스 역할에 `CloudWatchAgentServerPolicy` 가 있어야 지표·로그가 올라간다. 패키지에는 설정·자격 증명이 없다.
+- 적용한 설정(`/opt/aws/amazon-cloudwatch-agent/etc/`)은 패키지 파일이 아니라 업데이트·삭제 때도 남는다. 업데이트 때 실행 중이면 공식 스크립트가 다시 시작한다.
+- 버전은 공식 `1.300075.0b2061` 을 RPM `1.300075.0.2061` 로 적는다. 공개된 버전이 최신 하나뿐이라 특정 과거 버전 설치는 S3 에 남은 것만 가능하다.
+- AL2023 기본 저장소의 같은 이름 패키지보다 Epoch 2 로 우선한다.
+
+```bash
+yum install aws-cli-v2
+aws --version
+```
+
+- AWS CLI v2 공식 설치본(Python 내장)을 `/opt/aws-cli` 에 두고 `/usr/local/bin/aws` 로 연결한다. bash 자동완성은 새 로그인부터 동작한다.
+- AL2023 기본 `awscli-2`(`/usr/bin/aws`)와 함께 설치되며 PATH 에서 `/usr/local/bin/aws` 가 먼저 쓰인다. 패키지 이름이 `aws-cli` 가 아닌 것은 `awscli-2` 가 그 이름을 대체(Obsoletes)하기 때문이다. `sudo aws` 는 secure_path 에 따라 `/usr/bin/aws` 가 될 수 있으니 `sudo /usr/local/bin/aws` 로 쓴다.
+- 새 버전이 거의 매일 나오므로 자동 배포는 마지막 배포 뒤 30일이 지나야 새 버전을 올린다.
 
 ## 4. 설정 파일
 
