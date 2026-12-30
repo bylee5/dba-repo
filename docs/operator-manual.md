@@ -74,6 +74,7 @@ s3://<버킷>/
 | 익스포터 | node-exporter1, mysqld-exporter0, postgres-exporter0, mongodb-exporter0, sql-exporter0 | 같은 이름 | 켜짐 |
 | Datadog | datadog-agent7 | `datadog-agent` | 켜짐 |
 | AWS 도구 | cloudwatch-agent1, aws-cli2 | `amazon-cloudwatch-agent`, `aws-cli-v2` | 켜짐 |
+| 알리바바 도구 (alinux4) | aliyun-cli3, ossutil2 | `aliyun-cli`, `ossutil` | 켜짐 |
 
 - 같은 패키지 이름을 주는 저장소(mysql·mongodb·xtrabackup)가 모두 켜져 있으면 yum 이 가장 높은 메이저를 골라 **의도하지 않은 메이저 업그레이드**가 일어날 수 있어 기본으로 꺼 둔다.
 - 저장소는 **x86_64 만** 있다. ARM(Graviton) 서버에는 dba-release 가 설치되지 않는다.
@@ -272,6 +273,8 @@ S3 `windows/<저장소 ID>/` 에서 받아 SHA256(과 벤더 코드 서명)을 �
 | windows-exporter0 | `install-windows-exporter.ps1 -RepoUrl <주소> [-Collectors ...] [-Firewall]` (포트 9182) |
 | sql-exporter0 | `install-sql-exporter.ps1 -RepoUrl <주소>` (포트 9399) |
 | mssql2019, mssql2022 | `install-mssql.ps1 -RepoUrl <주소> -Edition Standard\|Developer` → [3.7](#37-sql-server-windows) |
+| aws-cli2, cloudwatch-agent1 | `install-aws-msi.ps1 -Repo <저장소 ID> -RepoUrl <주소> [-ConfigFile <CloudWatch 설정 JSON>]` → [3.8](#38-클라우드-도구-aws-알리바바) |
+| aliyun-cli3, ossutil2 | `install-alibaba-cli.ps1 -Repo <저장소 ID> -RepoUrl <주소>` (`C:\Program Files\DBA\<도구>`, 시스템 PATH) |
 
 `<주소>` = `https://<버킷>.s3.<리전>.amazonaws.com/windows/<저장소 ID>`
 
@@ -301,7 +304,7 @@ iwr https://<버킷>.s3.<리전>.amazonaws.com/windows/mssql2022/install-mssql.p
   설치한 PowerShell 창은 설치 전 PATH 라 `sqlcmd` 를 찾지 못하므로 **새 창**에서 쓴다.
 - 설치 뒤 패치는 dba-agent(`mssql_patch`)가 `windows/<저장소 ID>-patch` 에서 받아 적용한다.
 
-### 3.8 AWS 도구 (CloudWatch agent, AWS CLI)
+### 3.8 클라우드 도구 (AWS, 알리바바)
 
 CloudWatch agent 는 공식 RPM 을 그대로 옮기고 이름·버전 규칙만 바꾼 패키지입니다.
 
@@ -325,6 +328,19 @@ aws --version
 - AWS CLI v2 공식 설치본(Python 내장)을 `/opt/aws-cli` 에 두고 `/usr/local/bin/aws` 로 연결한다. bash 자동완성은 새 로그인부터 동작한다.
 - AL2023 기본 `awscli-2`(`/usr/bin/aws`)와 함께 설치되며 PATH 에서 `/usr/local/bin/aws` 가 먼저 쓰인다. 패키지 이름이 `aws-cli` 가 아닌 것은 `awscli-2` 가 그 이름을 대체(Obsoletes)하기 때문이다. `sudo aws` 는 secure_path 에 따라 `/usr/bin/aws` 가 될 수 있으니 `sudo /usr/local/bin/aws` 로 쓴다.
 - 새 버전이 거의 매일 나오므로 자동 배포는 마지막 배포 뒤 30일이 지나야 새 버전을 올린다.
+
+알리바바 서버(alinux4)에는 Aliyun CLI 와 ossutil 을 둡니다.
+
+```bash
+yum install aliyun-cli ossutil
+aliyun version; ossutil version
+```
+
+- `aliyun` 은 `/usr/local/bin/aliyun`. alinux4 OS 저장소의 `aliyun-cli`(3.0.x)와 이름이 같아 사내 패키지(Epoch 2)로 바뀐다. 이 역시 30일 간격으로 새 버전을 올린다.
+- `ossutil` 은 2.x(`/usr/local/bin/ossutil`). 자체 업데이트(`ossutil update`)는 쓰지 않고 yum 으로 올린다.
+  공식 문서에 최신 버전의 SHA256 만 실려 있어, 새 버전은 체크섬을 기록(`packages/alibaba/ossutil2/ossutil-SHA256SUMS`)한 뒤에 배포된다.
+- 자격 증명(`~/.aliyun/config.json`, `~/.ossutilconfig`)은 패키지에 없다. ECS 에서는 RAM 역할(`--mode EcsRamRole`)을 권장한다.
+- Windows 서버용은 [3.6](#36-windows-서버) 표의 설치 스크립트를 쓴다.
 
 ## 4. 설정 파일
 

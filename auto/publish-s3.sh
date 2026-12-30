@@ -318,6 +318,8 @@ win_installer() {
     windows-exporter0)                                  echo packages/prometheus/windows/install-windows-exporter.ps1 ;;
     sql-exporter0)                                      echo packages/prometheus/windows/install-sql-exporter.ps1 ;;
     mssql2019|mssql2022)                                echo packages/mssql/windows/install-mssql.ps1 ;;
+    aws-cli2|cloudwatch-agent1)                         echo packages/aws/windows/install-aws-msi.ps1 ;;
+    aliyun-cli3|ossutil2)                               echo packages/alibaba/windows/install-alibaba-cli.ps1 ;;
   esac
 }
 publish_windows() {  # publish_windows <저장소 ID> <폴더>

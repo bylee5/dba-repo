@@ -258,6 +258,8 @@ yum install postgresql
 - **Windows 배포물** (`dist/windows/`): 수동으로 만들고 `publish-s3.sh windows <저장소 ID>`로 S3 `windows/<저장소 ID>/`에 올립니다.
   - MSI(datadog-agent7, mongosh2, mongodb-tools100): `fetch-msi.ps1`가 Authenticode 서명 검증을 쓰므로 Windows PC에서 실행합니다.
   - windows-exporter0(MSI), sql-exporter0(zip): `packages/prometheus/windows/fetch-windows.ps1`. 릴리스의 sha256sums.txt 로 검증하고 MSI 제품 정보를 Windows COM 으로 읽으므로 역시 Windows PC에서 실행합니다.
+  - AWS 도구 MSI(aws-cli2, cloudwatch-agent1): `packages/aws/windows/fetch-windows.ps1`. Amazon 코드 서명과 MSI 제품 정보를 확인하므로 Windows PC에서 실행합니다. CloudWatch 는 공개된 최신 버전만 받습니다.
+  - 알리바바 도구 zip(aliyun-cli3, ossutil2): `packages/alibaba/windows/fetch-windows.ps1`. aliyun 은 릴리스 SHASUMS256.txt, ossutil 은 `packages/alibaba/ossutil2/ossutil-SHA256SUMS`(공식 문서 값)로 검증하고 exe 버전을 실행해 확인합니다.
   - *top 도구 MSI(mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0): `windows/fetch-dbtop.ps1`. 코드 서명이 없어 릴리스의 SHA256SUMS 로 검증하고 MSI 제품 정보를 Windows COM 으로 읽으므로 Windows PC에서 실행합니다.
   - SQL Server 설치 미디어(mssql2019, mssql2022): `packages/mssql/windows/fetch-mssql-media.ps1 -Major 2022 -Edition Standard|Developer -File <ISO>`.
     운영 Standard 는 볼륨 라이선스 센터(VLSC)에서 받은 ISO(제품 키 포함, BYOL), 개발은 Developer ISO 를 씁니다

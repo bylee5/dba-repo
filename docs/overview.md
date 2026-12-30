@@ -38,7 +38,7 @@ DB·DBA 도구·모니터링 도구를 **사내 규칙에 맞춘 RPM** 으로 �
 | MongoDB | mongodb83, mongodb90 | O |
 | PostgreSQL | postgresql19 | O |
 | ClickHouse | clickhouse268 (26.8 LTS, 서버+클라이언트 한 패키지, Keeper 제외) | O (마지막 배포 후 30일 지나야) |
-| 클라이언트·도구 | mysqlsh, xtrabackup84, xtrabackup97, pt-binlog-backfill0, mongosh2, mongodb-tools100, mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0, datadog-agent7, cloudwatch-agent1, aws-cli2 | O |
+| 클라이언트·도구 | mysqlsh, xtrabackup84, xtrabackup97, pt-binlog-backfill0, mongosh2, mongodb-tools100, mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0, datadog-agent7, cloudwatch-agent1, aws-cli2, aliyun-cli3(alinux4), ossutil2(alinux4) | O |
 | DBA 운영 자동화 | dba-agent1 (DB 서버마다 설치), dba-controller1 (관리 서버: dba-controller + dbactl) | O |
 | 모니터링 | prometheus313, alertmanager0, grafana13, node-exporter1, mysqld-exporter0, postgres-exporter0, mongodb-exporter0, sql-exporter0 | O |
 | 저장소 등록 | dba-release (모든 .repo + 서명 공개키) | 저장소 추가 시 |
@@ -60,6 +60,7 @@ SQL Server 2019·2022 (mssql2019, mssql2022 + 패치 mssql2019-patch, mssql2022-
 - **XtraBackup (Percona)**: 물리 백업. MySQL 과 같은 메이저 저장소를 하나만 켠다 (xtrabackup84 → MySQL 8.4, xtrabackup97 → MySQL 9.7).
 - **pt-binlog-backfill (Percona-Lab)**: failover·전환 뒤 원본 binlog 의 행 변경 중 고른 테이블·종류만 다른 서버에 다시 적용. 원본 저장소에 라이선스 표기가 없어 사내 저장소에만 둔다.
 - **AWS 도구**: CloudWatch agent(공식 RPM 그대로, 이름·버전 규칙만 변경), AWS CLI v2(공식 설치본, `/usr/local/bin/aws`). 둘 다 공식 분리 서명을 AWS 공개키로 확인한 뒤 만든다.
+- **알리바바 도구 (alinux4)**: Aliyun CLI(`aliyun`), ossutil 2. 네 도구 모두 Windows 용(MSI·zip)도 S3 `windows/<저장소 ID>` 에 둔다.
 - **MySQL 감사 플러그인 server_audit**: 사내 개발 플러그인(<https://github.com/bylee5/mysql-server-audit>, 현재 0.7.0). mysql84·mysql97 에 포함, 적재만 하고 기록은 OFF.
 
 설치·설정 방법은 [운영자 매뉴얼](operator-manual.md) 참고.

@@ -51,7 +51,8 @@ rpmbuilder/
 │  ├─ grafana/    grafana13/
 │  ├─ release/    dba-release/ (저장소 등록 패키지: .repo 전부 + 공개키, auto/build-release.sh 로 빌드)
 │  ├─ percona/    common/  xtrabackup84/  xtrabackup97/  pt-binlog-backfill0/
-│  ├─ aws/        cloudwatch-agent1/ (공식 RPM 재패키징)  aws-cli2/ (AWS CLI v2)
+│  ├─ aws/        cloudwatch-agent1/ (공식 RPM 재패키징)  aws-cli2/ (AWS CLI v2)  windows/ (두 도구 MSI)
+│  ├─ alibaba/    aliyun-cli3/  ossutil2/ (alinux4 용)  windows/ (두 도구 zip)
 │  └─ datadog/    datadog-agent7/  windows/ (Windows MSI 미러/설치 스크립트)
 ├─ sources/                내려받은 원본 (자동, 커밋하지 않음)
 ├─ dist/                   결과 = S3 에 올릴 내용
@@ -110,6 +111,8 @@ S3 의 `windows/<저장소 ID>/` 에서 받아 SHA256(와 datadog·MongoDB MSI �
 | mysqltop0, postgresqltop0, mongodbtop0, mssqltop0, oracletop0 | dbtop MSI (서명 없음, SHA256 검증) | `windows/install-dbtop.ps1 -Repo <저장소 ID> -RepoUrl <주소>` (예전 Python 판이 있으면 지움) |
 | windows-exporter0 | 공식 MSI | `packages/prometheus/windows/install-windows-exporter.ps1 -RepoUrl <주소> [-Collectors ...] [-Firewall]` (서비스 windows_exporter, 포트 9182) |
 | sql-exporter0 | 공식 zip | `packages/prometheus/windows/install-sql-exporter.ps1 -RepoUrl <주소>` (서비스 sql_exporter, 포트 9399, 설정 `C:\ProgramData\DBA\sql_exporter`) |
+| aws-cli2, cloudwatch-agent1 | 공식 MSI (Amazon 코드 서명) | `packages/aws/windows/install-aws-msi.ps1 -Repo <저장소 ID> -RepoUrl <주소> [-ConfigFile <CloudWatch 설정 JSON>]` |
+| aliyun-cli3, ossutil2 | 공식 zip (서명 없음, 체크섬 검증) | `packages/alibaba/windows/install-alibaba-cli.ps1 -Repo <저장소 ID> -RepoUrl <주소>` (`C:\Program Files\DBA\<도구>`, 시스템 PATH) |
 | mssql2019, mssql2022 | SQL Server 설치 ISO (Microsoft 서명 확인) + `<저장소 ID>-patch` 의 CU·GDR | `packages/mssql/windows/install-mssql.ps1 -RepoUrl <주소> -Edition Standard\|Developer` (관리자, 무인 설치·사내 표준 설정, [운영자 매뉴얼 3.7](docs/operator-manual.md#37-sql-server-windows)) |
 
 `<주소>` = `https://<버킷>.s3.<리전>.amazonaws.com/windows/<저장소 ID>` (로컬/공유 폴더도 가능)
