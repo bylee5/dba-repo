@@ -1,6 +1,6 @@
 # dba-repo 문서
 
-사내 Confluence 문서 "12. 패키지 저장소 (dba-repo)" 와 같은 내용이다.
+사내 Confluence 문서 "20. 패키지 저장소 (dba-repo)" 와 같은 내용이다.
 
 1. [개요](overview.md) — 요약, 만든 이유, 사내 패키지 규칙, 관리 대상, MySQL my.cnf 주요 결정
 2. [구조와 자동 배포](architecture.md) — 빌드·검사·배포 흐름, 매일 자동 배포, 현황 페이지
