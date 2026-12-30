@@ -10,7 +10,7 @@
    S3 최신 RPM 을 올린 지 그 일수가 지나지 않았으면 `wait` 로 기록만 하고(Slack 알림 없음), 지난 뒤 그날의 최신 패치를 배포합니다.
 2. 새 버전이 있으면 Release 1로 빌드한 뒤, S3에 있는 이전 버전을 설치하고 새 버전으로 업데이트하는 검사를 합니다 (`release.sh` → `test-rpm.sh`).
 3. 검사를 통과하면 RPM에 서명하고 S3(prod)에 올립니다 (`publish-s3.sh`).
-4. 결과를 Slack으로 알립니다.
+4. 결과를 Slack으로 알립니다. 알림은 색 막대(성공 파란색, 실패 빨간색, 주의 주황색, 알림 회색) + 제목(`[dba-repo] <호스트> <내용>`) + 본문(시작·완료 일시, 검사 결과, 로그 경로)이고, 프록시·채널 설정은 `auto.conf.example` 참고.
 
 검사에 실패하면 S3는 바뀌지 않습니다. 옛 버전 RPM은 기본으로 지우지 않으므로, 문제가 생기면 `yum downgrade`로 되돌릴 수 있습니다
 (정리는 [보관 정책](#보관-정책-prune)을 켰을 때만).
@@ -91,6 +91,7 @@ systemctl start dba-repo-auto        # 바로 한 번 실행
 | 한 저장소만 정지 | `touch /etc/dba-repo/hold-mysql84` |
 | 수동 실행 | `systemctl start dba-repo-auto` / 로그 `journalctl -u dba-repo-auto`, `/var/log/dba-repo/<날짜>/` |
 | 확인만 | `bash auto/check-updates.sh [저장소 ID]` |
+| Slack 알림 모양 시험 | `bash auto/notify-test.sh` (예시 4개: 성공·실패·주의·알림, 배포는 하지 않음) |
 | 특정 버전 배포 | `bash auto/release.sh mysql84 8.4.14` (같은 버전 재빌드: `... 8.4.13.1 5`, Release 지정) |
 | Windows 배포물 올리기 | `bash auto/publish-s3.sh windows <저장소 ID>` (`dist/windows/<저장소 ID>`, 설치 스크립트 포함) |
 | 보관 정책 확인 (지우지 않음) | `bash auto/publish-s3.sh prune [저장소 ID...]` (정리: `--delete`, [보관 정책](#보관-정책-prune)) |

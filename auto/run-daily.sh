@@ -25,14 +25,14 @@ DAY_LOG="$LOG_DIR/$(date +%Y%m%d-%H%M)"; mkdir -p "$DAY_LOG"
 HOST="$(hostname -s)"
 
 if [ -e "$HOLD_FILE" ]; then
-  notify ":double_vertical_bar: [dba-repo] 자동 배포 보류 중 ($HOLD_FILE 있음, $HOST)"
+  notify warn "[dba-repo] $HOST 자동 배포 보류 중" "*보류 파일* \`$HOLD_FILE\` (지우면 다음 실행부터 재개)"
   bash "$AUTO_DIR/status-page.sh" >"$DAY_LOG/status-page.log" 2>&1 || true   # 보류 표시 (마지막 확인 결과로)
   exit 0
 fi
 
 if [ "${GIT_PULL:-1}" = "1" ]; then
   git -C "$ROOT_DIR" pull -q --ff-only >"$DAY_LOG/git-pull.log" 2>&1 \
-    || { notify ":x: [dba-repo] git pull 실패 ($HOST) — 로그: $DAY_LOG/git-pull.log"; exit 1; }
+    || { notify fail "[dba-repo] $HOST git pull 실패" "오늘 실행 중단 · *로그* \`$DAY_LOG/git-pull.log\`"; exit 1; }
   # pull 로 바뀐 스크립트를 쓰도록 다시 읽음
   . "$AUTO_DIR/lib.sh"
 fi
@@ -53,21 +53,21 @@ run_os() {  # run_os <os>   (하위 셸에서 실행: lib.sh 를 그 OS 로 다�
   # updates 항목: "<저장소 ID> <버전> <Release>"  (update = 새 버전 Release 1, rebuild = 같은 버전 Release+1)
   while IFS=$'\t' read -r st repo pkg cv cr nv why; do
     case "$st" in
-      update)  if held "$repo"; then lines+=("• $repo: $pkg $cv → *$nv* (보류)")
-               else updates+=("$repo $nv 1"); lines+=("• $repo: $pkg $cv → *$nv*"); fi ;;
-      rebuild) if held "$repo"; then lines+=("• $repo: $pkg $cv-$cr → *$cv-$nv* 재빌드 ($why) (보류)")
-               else updates+=("$repo $cv $nv"); lines+=("• $repo: $pkg $cv-$cr → *$cv-$nv* 재빌드 ($why)"); fi ;;
+      update)  if held "$repo"; then lines+=("• $repo: \`$pkg $cv\` → \`$nv\` (보류)")
+               else updates+=("$repo $nv 1"); lines+=("• $repo: \`$pkg $cv\` → \`$nv\`"); fi ;;
+      rebuild) if held "$repo"; then lines+=("• $repo: \`$pkg $cv-$cr\` → \`$cv-$nv\` 재빌드 ($why) (보류)")
+               else updates+=("$repo $cv $nv"); lines+=("• $repo: \`$pkg $cv-$cr\` → \`$cv-$nv\` 재빌드 ($why)"); fi ;;
       wait)    log "$repo: $pkg $cv → $nv 대기 (배포 간격, $why 이후 배포)" ;;   # 매일 알리지 않음
-      empty)   lines+=("• $repo: S3 에 없음 (벤더 최신 $nv) → TARGET_OS=$TARGET_OS publish-s3.sh bootstrap 필요") ;;
-      error)   lines+=("• $repo: :warning: $nv") ;;
+      empty)   lines+=("• $repo: S3 에 없음 (벤더 최신 \`$nv\`) → \`TARGET_OS=$TARGET_OS publish-s3.sh bootstrap\` 필요") ;;
+      error)   lines+=("• $repo: 확인 실패 — $nv") ;;
     esac
   done < "$DAY_LOG/check$sfx.tsv"
 
   if [ "${#lines[@]}" -eq 0 ]; then
     log "새 버전 없음: $TARGET_OS"
-    [ "${NOTIFY_NO_UPDATE:-0}" = "1" ] && notify "$tag 새 버전 없음 ($HOST)"
+    [ "${NOTIFY_NO_UPDATE:-0}" = "1" ] && notify info "$tag $HOST 새 버전 없음"
   else
-    notify "$(printf '%s 새 버전 확인 결과 (MODE=%s, %s)\n' "$tag" "$MODE" "$HOST"; printf '%s\n' "${lines[@]}")"
+    notify info "$tag $HOST 새 버전 확인 결과 (MODE=$MODE)" "$(printf '%s\n' "${lines[@]}")"
   fi
 
   [ "$MODE" = publish ] || return 0
@@ -80,14 +80,11 @@ run_os() {  # run_os <os>   (하위 셸에서 실행: lib.sh 를 그 OS 로 다�
       extra="$(grep -Eo '구성 요소: .*' "$lf" | tail -1)"
       # 배포 기록 (현황 페이지): 시각 저장소 버전 Release 결과 검사 분
       printf '%s\t%s\t%s\t%s\tok\t%s\t%s\n' "$(date +%s)" "$repo" "$nv" "$nrel" "$result" "$(( ($(date +%s)-start)/60 ))" >> "$hist"
-      notify ":white_check_mark: $tag $repo $nv-$nrel 배포 완료 (검사 ${result:-?}, $(( ($(date +%s)-start)/60 ))분)${extra:+
-$extra}
-yum 반영: 최대 1시간 (metadata_expire)"
+      notify ok "$tag $HOST $repo $nv-$nrel 배포 성공" "$(time_line 완료 "$start")\n*검사* \`${result:-?}\`${extra:+ · *${extra%%: *}* \`${extra#*: }\`}\nyum 반영: 최대 1시간 (metadata_expire)"
     else
       printf '%s\t%s\t%s\t%s\tfail\t%s\t%s\n' "$(date +%s)" "$repo" "$nv" "$nrel" \
         "$(grep -Eo 'PASS [0-9]+ / FAIL [0-9]+' "$lf" | tail -1)" "$(( ($(date +%s)-start)/60 ))" >> "$hist"
-      notify ":x: $tag $repo $nv-$nrel 배포 실패 — S3 는 바뀌지 않음. 로그: $HOST:$lf
-\`\`\`$(grep -E '\[FAIL\]|\[오류\]|error|Error' "$lf" | tail -15)\`\`\`"
+      notify fail "$tag $HOST $repo $nv-$nrel 배포 실패" "S3 는 바뀌지 않음\n$(time_line 실패 "$start")\n*로그* \`$lf\`\n\`\`\`$(grep -E '\[FAIL\]|\[오류\]|error|Error' "$lf" | tail -15)\`\`\`"
     fi
     # 남은 검사 컨테이너(보조 DB 포함) 정리. rpmbuilder-·rpmtest- 는 예전 이름
     docker ps -aq --filter 'name=^dba-repo-test-' --filter 'name=^rpmbuilder-test-' --filter 'name=^rpmtest-' | xargs -r docker rm -f >/dev/null 2>&1 || true
@@ -105,29 +102,29 @@ run_prune() {  # run_prune <os>
   out="$DAY_LOG/prune$sfx.tsv"; last="$STATE_DIR/prune-last$sfx.tsv"
   [ "$MODE" = publish ] && [ "${PRUNE_DELETE:-0}" = 1 ] && act=--delete
   bash "$AUTO_DIR/publish-s3.sh" prune "$act" > "$out" 2> "$DAY_LOG/prune$sfx.log" \
-    || { notify ":warning: $tag 보관 정책(prune) 실패 — 로그: $HOST:$DAY_LOG/prune$sfx.log"; return 0; }
-  cand="$(awk -F'\t' '$1=="candidate" {printf "• %s: %s\n", $2, $3}' "$out")"
+    || { notify warn "$tag $HOST 보관 정책(prune) 실패" "*로그* \`$DAY_LOG/prune$sfx.log\`"; return 0; }
+  cand="$(awk -F'\t' '$1=="candidate" {printf "• %s: `%s`\n", $2, $3}' "$out")"
   read -r n sz < <(awk -F'\t' '$1=="candidate" {n++; s+=$4} END {printf "%d %.1f\n", n, s/1048576}' "$out")
   del="$(awk -F'\t' '$1=="deleted" {n++; s+=$4} END {if (n) printf "%d개 (%.1f MB)", n, s/1048576}' "$out")"
   if [ "$act" = --delete ]; then
-    [ "$n" -gt 0 ] && notify "$tag 보관 정책: ${n}개 (${sz} MB) repodata 에서 뺌 — 파일은 ${PRUNE_DELAY_HOURS:-24}시간 뒤 삭제
+    [ "$n" -gt 0 ] && notify info "$tag $HOST 보관 정책: ${n}개 (${sz} MB) repodata 에서 뺌" "파일은 ${PRUNE_DELAY_HOURS:-24}시간 뒤 삭제
 $cand"
-    [ -n "$del" ] && notify "$tag 보관 정책: 파일 삭제 $del"
+    [ -n "$del" ] && notify info "$tag $HOST 보관 정책: 파일 삭제 $del"
   elif [ "$n" -gt 0 ] && ! cmp -s <(grep '^candidate' "$out") <(grep '^candidate' "$last" 2>/dev/null); then
-    notify "$tag 보관 정책 확인 (지우지 않음, PRUNE_DELETE=1 이면 정리): ${n}개 ${sz} MB
+    notify info "$tag $HOST 보관 정책 확인: ${n}개 ${sz} MB" "지우지 않음 (PRUNE_DELETE=1 이면 정리)
 $cand"
   fi
   cp "$out" "$last"
 }
 
 for os in al2023 $EXTRA_OS; do
-  ( run_os "$os" ) || notify ":x: [dba-repo/$os] 처리 중 오류 ($HOST) — 로그: $DAY_LOG"
+  ( run_os "$os" ) || notify fail "[dba-repo/$os] $HOST 처리 중 오류" "*로그* \`$DAY_LOG\`"
   ( run_prune "$os" ) || true
 done
 
 # 현황 페이지 (<BASE_URL>/status/index.html). 실패해도 배포 결과에는 영향 없음
 bash "$AUTO_DIR/status-page.sh" "$DAY_LOG/check.tsv" >"$DAY_LOG/status-page.log" 2>&1 \
-  || notify ":warning: [dba-repo] 현황 페이지 갱신 실패 — 로그: $HOST:$DAY_LOG/status-page.log"
+  || notify warn "[dba-repo] $HOST 현황 페이지 갱신 실패" "*로그* \`$DAY_LOG/status-page.log\`"
 
 # 정리: 오래된 원본 tarball, 로그
 find "$ROOT_DIR/sources" -maxdepth 1 -type f -mtime +"${SOURCES_KEEP_DAYS:-7}" -delete 2>/dev/null || true

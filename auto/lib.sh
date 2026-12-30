@@ -51,13 +51,35 @@ log()  { printf '[%s] %s\n' "$(date '+%F %T')" "$*" >&2; }
 die()  { log "[오류] $*"; exit 1; }
 
 # ---------- Slack 알림 (웹훅 파일이 없으면 로그만) ----------
+# notify <종류> <제목> [본문]   종류: ok(성공, 파란색) fail(실패, 빨간색) warn(주의, 주황색) info(알림, 회색)
+#   attachment 한 개로 보낸다: 제목 예: "[dba-repo] <호스트> mysql84 8.4.14-1 배포 성공", 본문은 Slack mrkdwn (*굵게*)
+#   SLACK_CHANNEL·SLACK_USERNAME·SLACK_ICON 은 레거시 웹훅에서만 적용 (앱 웹훅은 앱에서 정한 채널·이름)
+#   본문의 \n 은 줄바꿈으로 바꾼다. SLACK_PROXY 가 있으면 그 프록시로 보냄 (curl -x)
 notify() {
-  local text="$1"
-  log "알림: ${text%%$'\n'*}"
+  local kind="$1" title="$2" text="${3:-}" color
+  text="${text//\\n/$'\n'}"     # 본문의 \n 은 줄바꿈
+  case "$kind" in ok) color='#0000FF' ;; fail) color='#FF0000' ;; warn) color='#FFA500' ;; *) color='#808080' ;; esac
+  log "알림($kind): $title"
   [ -s "$SLACK_WEBHOOK_FILE" ] || { log "    (Slack 웹훅 파일 없음: $SLACK_WEBHOOK_FILE)"; return 0; }
-  python3 -c 'import json,sys; print(json.dumps({"text": sys.argv[1]}))' "$text" \
-    | curl -sf --max-time 30 -H 'Content-Type: application/json' -d @- "$(cat "$SLACK_WEBHOOK_FILE")" >/dev/null \
+  python3 - "$color" "$title" "$text" "${SLACK_CHANNEL:-}" "${SLACK_USERNAME:-dba-repo}" "${SLACK_ICON:-}" <<'PY' \
+    | curl -sf --max-time 30 ${SLACK_PROXY:+-x "$SLACK_PROXY"} -H 'Content-Type: application/json' -d @- "$(cat "$SLACK_WEBHOOK_FILE")" >/dev/null \
     || log "    Slack 전송 실패"
+import json, sys
+color, title, text, channel, username, icon = sys.argv[1:7]
+p = {"username": username,
+     "attachments": [{"color": color, "title": title, "fallback": title, "text": text, "mrkdwn_in": ["text"]}]}
+if channel: p["channel"] = channel
+if icon: p["icon_emoji"] = icon
+print(json.dumps(p))   # \uXXXX 로 내보내 서버 로캘과 무관
+PY
+}
+
+# 알림 본문 한 줄: "*시작* `2026-12-31 03:00:05` → *<끝 이름>* `03:23:40` (23분)" (값은 칩=인라인 코드) (같은 날이면 끝은 시각만)
+time_line() {  # time_line <끝 이름> <시작 epoch>
+  local st="$2" now; now=$(date +%s)
+  local s e; s="$(date -d "@$st" '+%F %T')"; e="$(date -d "@$now" '+%F %T')"
+  [ "${e%% *}" = "${s%% *}" ] && e="${e#* }"
+  printf '*시작* `%s` → *%s* `%s` (%d분)' "$s" "$1" "$e" $(( (now-st)/60 ))
 }
 
 # ---------- 대상 저장소 목록 ----------

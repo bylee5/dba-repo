@@ -19,6 +19,15 @@ GPG_NAME="DBA Package Signing"
 
 # Slack Incoming Webhook URL 을 담은 파일 (0600)
 SLACK_WEBHOOK_FILE=/etc/dba-repo/slack-webhook
+# 알림 모양: 색 막대 + 제목 + 본문 (성공 파란색, 실패 빨간색, 주의 주황색, 알림 회색)
+# 채널·보낸 이름·아이콘은 레거시 웹훅에서만 적용 (Slack 앱 웹훅은 앱에서 정한 채널·이름이 쓰임)
+#SLACK_CHANNEL="#dba-repo"
+#SLACK_USERNAME=dba-repo
+#SLACK_ICON=":package:"
+# 서버가 프록시를 거쳐야 Slack 에 나갈 때 (curl -x)
+#SLACK_PROXY=http://<프록시>:3128
+# 새 버전이 없는 날에도 알림 (매일 실행됐는지 확인용)
+#NOTIFY_NO_UPDATE=1
 
 # 작업 공간: S3 저장소 사본(모든 RPM)과 빌드 파일. MySQL 은 버전당 약 0.6GB 이므로 여유 있게
 STATE_DIR=/var/lib/dba-repo
