@@ -1,6 +1,6 @@
 # auto/ : 새 버전 자동 빌드 · S3 배포
 
-매일 03:00(KST), 빌드 서버(`/root/rpm_test`, EL9)에서 `targets.conf`의 저장소마다 다음을 진행합니다.
+매일 03:00(KST), 빌드 서버(`/root/rpm_test`, Amazon Linux 2023)에서 `targets.conf`의 저장소마다 다음을 진행합니다.
 
 1. 벤더의 최신 버전과 S3 저장소의 최신 버전을 비교합니다 (`check-updates.sh`).
    함께 빌드하는 구성 요소(mysql 감사 플러그인 `server_audit`)는 항상 GitHub 최신 릴리스로 빌드합니다.
@@ -48,6 +48,8 @@ s3://dba-repo/
 ```bash
 # 1) 도구: docker, rpm-sign, createrepo_c, gnupg2, python3, git, aws CLI v2
 yum install -y rpm-sign createrepo_c gnupg2 python3 git unzip
+#    Amazon Linux 2023: 기본 gnupg2-minimal 이 gnupg2 와 충돌하므로 gnupg2 를 빼고 설치 (minimal 의 gpg 로 키 생성·서명 가능)
+#    yum install -y docker rpm-sign createrepo_c python3 git unzip && systemctl enable --now docker
 curl -sSLo /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip \
   && unzip -q /tmp/awscliv2.zip -d /tmp && /tmp/aws/install
 aws sts get-caller-identity          # EC2 인스턴스 역할 확인
