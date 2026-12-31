@@ -599,7 +599,6 @@ dbactl agent list          # <서버 이름>  <env>  online
 
 - OS 마다 표가 따로 있다 (Amazon Linux 2023, Alibaba Cloud Linux 4). 위쪽 숫자는 전체 합계.
 - 저장소별 최신 버전·올린 날짜, 보관 버전 수·용량, 기본 켜짐/꺼짐, Windows 배포물, 최근 배포 기록, 설치 방법을 보여 준다.
-- 기본 OS(al2023)만 표시한다. 알리바바(alinux4)는 표시하지 않는다.
 - 배포 보류·재배포 같은 조작은 페이지가 아니라 빌드 서버에서 한다 ([auto/README.md — 운영](../auto/README.md#운영)).
 
 ## 9. 트러블슈팅·FAQ
