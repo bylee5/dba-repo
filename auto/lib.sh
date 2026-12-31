@@ -118,6 +118,7 @@ load_pkg_env() {  # load_pkg_env <저장소 ID>
   BASE_DIR="$ROOT_DIR"     # test-env.sh 가 쓰는 변수 (test-rpm.sh 와 같게)
   local env="$PKG_DIR/test-env.sh"
   [ -f "$env" ] || env="$PKG_DIR/../common/test-env.sh"
+  unset TEST_REPOS
   unset -f list_versions version_url test_setup test_cleanup build_defines list_components 2>/dev/null || true
   # shellcheck source=/dev/null
   . "$env"

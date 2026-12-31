@@ -9,6 +9,8 @@
    패치가 매우 잦은 저장소는 test-env.sh 의 `MIN_INTERVAL_DAYS` 로 배포 간격을 둡니다 (clickhouse268: 30일).
    S3 최신 RPM 을 올린 지 그 일수가 지나지 않았으면 `wait` 로 기록만 하고(Slack 알림 없음), 지난 뒤 그날의 최신 패치를 배포합니다.
 2. 새 버전이 있으면 Release 1로 빌드한 뒤, S3에 있는 이전 버전을 설치하고 새 버전으로 업데이트하는 검사를 합니다 (`release.sh` → `test-rpm.sh`).
+   xtrabackup·pt-binlog-backfill 처럼 검사에 사내 mysql 이 필요한 패키지는 S3 의 최신 mysql RPM 하나를
+   `$STATE_DIR/test-repos/` 에 받아 씁니다 (test-env.sh 의 `TEST_REPOS`, mysql84·mysql97 합쳐 약 1.2GB).
 3. 검사를 통과하면 RPM에 서명하고 S3(prod)에 올립니다 (`publish-s3.sh`).
 4. 결과를 Slack으로 알립니다. 알림은 색 막대(성공 파란색, 실패 빨간색, 주의 주황색, 알림 회색) + 제목(`[dba-repo] <호스트> <내용>`) + 본문(시작·완료 일시, 검사 결과, 로그 경로)이고, 프록시·채널 설정은 `auto.conf.example` 참고.
 

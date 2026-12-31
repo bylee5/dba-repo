@@ -31,12 +31,14 @@ list_versions() {
 
 # ---------- 검사용 MySQL: 같은 메이저의 사내 mysql 패키지 (로컬 저장소 dist/<OS>/mysql<메이저>) ----------
 # 검사 컨테이너에 mysql 을 설치·기동해 실제 서버 구성(/etc/mysql/my.cnf, /data/mysql)으로 백업·복원한다.
-# 다른 곳의 저장소를 쓰려면 XB_MYSQL_REPO=<repodata 가 있는 폴더>
-MYSQL_REPO="${XB_MYSQL_REPO:-$BASE_DIR/dist/$TARGET_OS/mysql${VER_PREFIX//./}}"
+# 자동 배포(auto/release.sh)는 TEST_REPOS 의 최신 RPM 을 S3 에서 받아 TEST_REPOS_DIR 로 알려 줌
+# 다른 곳의 저장소를 쓰려면 XB_MYSQL_REPO=<mysql RPM 이 있는 폴더>
+TEST_REPOS="mysql${VER_PREFIX//./}"
+MYSQL_REPO="${XB_MYSQL_REPO:-${TEST_REPOS_DIR:-$BASE_DIR/dist/$TARGET_OS}/$TEST_REPOS}"
 test_setup() {
-  if [ ! -f "$MYSQL_REPO/repodata/repomd.xml" ]; then
-    echo "    검사용 mysql 저장소가 없습니다: $MYSQL_REPO" >&2
-    echo "    → mysql${VER_PREFIX//./} 을 먼저 빌드하거나(publish-s3.sh pull 등) XB_MYSQL_REPO 로 지정" >&2
+  if ! ls "$MYSQL_REPO"/mysql-[0-9]*.rpm >/dev/null 2>&1; then
+    echo "    검사용 mysql RPM 이 없습니다: $MYSQL_REPO" >&2
+    echo "    → mysql${VER_PREFIX//./} 을 먼저 빌드하거나 XB_MYSQL_REPO 로 지정" >&2
     return 1
   fi
   echo "    검사용 mysql 저장소: $MYSQL_REPO"
