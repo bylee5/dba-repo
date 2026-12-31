@@ -4,13 +4,15 @@
 #
 # 사용법: python3 -I auto/status-render.py <데이터 폴더> <출력 HTML>
 #   데이터 폴더는 auto/status-page.sh 가 만든다 (로컬에서는 가짜 데이터로 화면 확인 가능):
-#     meta.env          KEY=값 (GENERATED=epoch, MODE, TARGET_OS, ARCH, BASE_URL, CHECK_DATE, HOLD_ALL=0|1)
-#     repos.tsv         <저장소 ID> <패키지 이름> <자동 대상 1|0>
-#     check.tsv         auto/check-updates.sh 출력 (상태 저장소 PKG S3버전 S3Release 새값 사유)
-#     rpms-<저장소>.tsv  S3 의 RPM: <올린 시각 YYYY-MM-DD HH:MM:SS> <크기> <파일 이름>
-#     holds.txt         보류 중인 저장소 ID (한 줄에 하나)
+#     meta.env          KEY=값 (GENERATED=epoch, MODE, BASE_URL, HOLD_ALL=0|1)
+#     holds.txt         보류 중인 저장소 ID (한 줄에 하나, 모든 OS 에 적용)
 #     windows.tsv       <저장소 ID> <LATEST 버전> <올린 시각>
-#     history.tsv       <시각 epoch> <저장소> <버전> <Release> <ok|fail> <검사 결과> <분>
+#     os.txt            보여 줄 OS (한 줄에 하나, 표시 순서). OS 마다 <os>/ 폴더에:
+#       os.env            KEY=값 (ARCH, CHECK_DATE, CLIENT_BASE_URL, REPOS_PREFIX)
+#       repos.tsv         <저장소 ID> <패키지 이름> <자동 대상 1|0>
+#       check.tsv         auto/check-updates.sh 출력 (상태 저장소 PKG S3버전 S3Release 새값 사유)
+#       rpms-<저장소>.tsv  S3 의 RPM: <올린 시각 YYYY-MM-DD HH:MM:SS> <크기> <파일 이름>
+#       history.tsv       <시각 epoch> <저장소> <버전> <Release> <ok|fail> <검사 결과> <분>
 # 외부 파일(CSS·JS·글꼴)을 쓰지 않는다: 사내망·VPC 엔드포인트로만 열어도 그대로 보이도록.
 # =============================================================================
 import html
@@ -41,10 +43,16 @@ def tsv(name):
     return [l.split("\t") for l in read_lines(name)]
 
 
-meta = {}
-for l in read_lines("meta.env"):
-    k, _, v = l.partition("=")
-    meta[k] = v.strip().strip('"')
+def env(name):
+    d = {}
+    for l in read_lines(name):
+        k, _, v = l.partition("=")
+        d[k] = v.strip().strip('"')
+    return d
+
+
+meta = env("meta.env")
+OS_NAMES = {"al2023": "Amazon Linux 2023", "alinux4": "Alibaba Cloud Linux 4"}
 
 e = html.escape
 
@@ -75,58 +83,51 @@ mode = meta.get("MODE", "?")
 hold_all = meta.get("HOLD_ALL") == "1"
 holds = set(read_lines("holds.txt"))
 
-repos = {}  # repo -> dict
-for row in tsv("repos.tsv"):
-    repo, pkg, target = (row + ["", "", "0"])[:3]
-    repos[repo] = {"pkg": pkg, "target": target == "1"}
 
-check = {}
-for row in tsv("check.tsv"):
-    row += [""] * (7 - len(row))
-    check[row[1]] = row
+def load_repos(os_id):
+    """S3 의 RPM: 패키지별 최신 버전, 보관 버전 수, 용량"""
+    repos = {}  # repo -> dict
+    for row in tsv(f"{os_id}/repos.tsv"):
+        repo, pkg, target = (row + ["", "", "0"])[:3]
+        r = repos[repo] = {"pkg": pkg, "target": target == "1"}
+        pat = re.compile(r"^" + re.escape(pkg) + r"-(\d[\d.]*)-(\d+)\..*\.rpm$")
+        vers = {}
+        total = 0
+        for t, sz, name in [(x + ["", "", ""])[:3] for x in tsv(f"{os_id}/rpms-{repo}.tsv")]:
+            m = pat.match(name)
+            if not m:
+                continue
+            total += int(sz or 0)
+            key = (m.group(1), int(m.group(2)))
+            up = s3_time(t)
+            vers[key] = max(vers.get(key, up), up)
+        r["versions"] = len({v for v, _ in vers})
+        r["size"] = total
+        if vers:
+            latest = max(vers, key=lambda k: (vkey(k[0]), k[1]))
+            r["s3"] = f"{latest[0]}-{latest[1]}"
+            r["s3_ver"] = latest[0]
+            r["uploaded"] = vers[latest]
+        else:
+            r["s3"] = r["s3_ver"] = ""
+            r["uploaded"] = None
+    return repos
 
-# S3 의 RPM: 패키지별 최신 버전, 보관 버전 수, 용량
-for repo, r in repos.items():
-    rows = tsv(f"rpms-{repo}.tsv")
-    pat = re.compile(r"^" + re.escape(r["pkg"]) + r"-(\d[\d.]*)-(\d+)\..*\.rpm$")
-    vers = {}
-    total = 0
-    for t, sz, name in [(x + ["", "", ""])[:3] for x in rows]:
-        m = pat.match(name)
-        if not m:
-            continue
-        total += int(sz or 0)
-        key = (m.group(1), int(m.group(2)))
-        up = s3_time(t)
-        vers[key] = max(vers.get(key, up), up)
-    r["versions"] = len({v for v, _ in vers})
-    r["size"] = total
-    if vers:
-        latest = max(vers, key=lambda k: (vkey(k[0]), k[1]))
-        r["s3"] = f"{latest[0]}-{latest[1]}"
-        r["s3_ver"] = latest[0]
-        r["uploaded"] = vers[latest]
-    else:
-        r["s3"] = r["s3_ver"] = ""
-        r["uploaded"] = None
 
-history = []
-for row in tsv("history.tsv"):
-    row += [""] * (7 - len(row))
-    try:
-        history.append((kst(int(row[0])), *row[1:7]))
-    except ValueError:
-        pass
-history.sort(key=lambda x: x[0], reverse=True)
-today_fail = {h[1] for h in history if h[0].date() == now.date() and h[4] == "fail"}
-
-# dba-release 의 기본 켜짐/꺼짐 규칙과 같게: 같은 패키지 이름을 주는 저장소가 여럿이면 꺼짐
-name_count = Counter(r["pkg"] for k, r in repos.items() if k != "dba-release")
+def load_history(os_id):
+    out = []
+    for row in tsv(f"{os_id}/history.tsv"):
+        row += [""] * (7 - len(row))
+        try:
+            out.append((kst(int(row[0])), os_id, *row[1:7]))
+        except ValueError:
+            pass
+    return out
 
 
 # ---------- 저장소별 상태 ----------
 # (등급, 표시, 비고): 등급은 정렬·색 (0 오류 → 5 최신)
-def status_of(repo, r):
+def status_of(repo, r, check, today_fail, os_id):
     c = check.get(repo)
     vendor = ""
     if c:
@@ -135,7 +136,8 @@ def status_of(repo, r):
     if repo in holds:
         return 2, "hold", "보류", f"hold-{repo} 파일", vendor
     if not r["target"]:
-        return 4, "manual", "수동", "자동 배포 대상 아님 (targets.conf)", vendor
+        conf = "targets.conf" if os_id == "al2023" else f"targets-{os_id}.conf"
+        return 4, "manual", "수동", f"자동 배포 대상 아님 ({conf})", vendor
     if not c:
         return 1, "unknown", "확인 안 됨", "오늘 확인 결과에 없음", vendor
     if st == "error":
@@ -156,12 +158,29 @@ def status_of(repo, r):
     return 5, "ok", "최신", "", vendor
 
 
-rows = []
-for repo, r in repos.items():
-    rank, cls, label, note, vendor = status_of(repo, r)
-    rows.append((rank, repo, r, cls, label, note, vendor))
-rows.sort(key=lambda x: (x[0], x[1]))
-counts = Counter(x[3] for x in rows)
+systems = []   # OS 마다 {id, name, env, rows, name_count}
+history = []
+counts = Counter()
+for os_id in read_lines("os.txt"):
+    repos = load_repos(os_id)
+    check = {}
+    for row in tsv(f"{os_id}/check.tsv"):
+        row += [""] * (7 - len(row))
+        check[row[1]] = row
+    hist = load_history(os_id)
+    history += hist
+    today_fail = {h[2] for h in hist if h[0].date() == now.date() and h[5] == "fail"}
+    rows = []
+    for repo, r in repos.items():
+        rank, cls, label, note, vendor = status_of(repo, r, check, today_fail, os_id)
+        rows.append((rank, repo, r, cls, label, note, vendor))
+    rows.sort(key=lambda x: (x[0], x[1]))
+    counts.update(x[3] for x in rows)
+    systems.append({
+        "id": os_id, "name": OS_NAMES.get(os_id, os_id), "env": env(f"{os_id}/os.env"), "rows": rows,
+        # dba-release 의 기본 켜짐/꺼짐 규칙과 같게: 같은 패키지 이름을 주는 저장소가 여럿이면 꺼짐
+        "name_count": Counter(r["pkg"] for k, r in repos.items() if k != "dba-release")})
+history.sort(key=lambda x: x[0], reverse=True)
 
 windows = sorted(tsv("windows.tsv"))
 
@@ -188,7 +207,7 @@ w(f"""<!DOCTYPE html>
 * {{ box-sizing:border-box }}
 body {{ margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif }}
 main {{ max-width:1200px; margin:0 auto; padding:24px 20px 48px }}
-h1 {{ font-size:22px; margin:0 0 4px }} h2 {{ font-size:16px; margin:28px 0 10px }}
+h1 {{ font-size:22px; margin:0 0 4px }} h2 {{ font-size:16px; margin:28px 0 10px }} h3 {{ font-size:14px; margin:16px 0 8px }}
 .sub {{ color:var(--muted); font-size:13px }}
 .cards {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:18px 0 6px }}
 .card {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px }}
@@ -196,8 +215,8 @@ h1 {{ font-size:22px; margin:0 0 4px }} h2 {{ font-size:16px; margin:28px 0 10px
 .banner {{ background:var(--wait-bg); color:var(--wait); border-radius:10px; padding:10px 14px; margin-top:14px; font-weight:600 }}
 .tbl {{ background:var(--card); border:1px solid var(--line); border-radius:10px; overflow-x:auto }}
 table {{ border-collapse:collapse; width:100% }}
-th, td {{ text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); white-space:nowrap; vertical-align:top }}
-td.wrap {{ white-space:normal; min-width:200px; color:var(--muted) }}
+th, td {{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; vertical-align:top }}
+td.wrap {{ white-space:normal; min-width:150px; color:var(--muted) }}
 th {{ font-size:12px; color:var(--muted); font-weight:600; background:var(--card); position:sticky; top:0 }}
 tr:last-child td {{ border-bottom:0 }}
 .num {{ font-variant-numeric:tabular-nums }}
@@ -213,35 +232,40 @@ details {{ background:var(--card); border:1px solid var(--line); border-radius:1
 summary {{ cursor:pointer; font-weight:600 }}
 </style></head><body><main>
 <h1>DBA 패키지 저장소 현황</h1>
-<div class="sub">{e(now.strftime("%Y-%m-%d %H:%M"))} KST 갱신 · 대상 {e(meta.get("TARGET_OS", ""))}/{e(meta.get("ARCH", ""))} ·
-MODE={e(mode)} ({"확인 후 자동 배포" if mode == "publish" else "확인·알림만"}) · 벤더 확인 {e(meta.get("CHECK_DATE", "-"))}</div>
+<div class="sub">{e(now.strftime("%Y-%m-%d %H:%M"))} KST 갱신 · 대상 {e(", ".join(s["name"] for s in systems))} ·
+MODE={e(mode)} ({"확인 후 자동 배포" if mode == "publish" else "확인·알림만"})</div>
 """)
 if hold_all:
     w('<div class="banner">전체 보류 중: 새 버전을 확인만 하고 배포하지 않습니다 (/etc/dba-repo/hold)</div>')
 
 w('<div class="cards">')
 for cls, label in (("ok", "최신"), ("new", "새 버전·재빌드 예정"), ("wait", "대기 (배포 간격)"),
-                   ("error", "오류·실패"), ("hold", "보류"), ("manual", "수동 관리")):
+                   ("error", "오류·실패"), ("hold", "보류"), ("manual", "수동 관리"), ("unknown", "확인 안 됨")):
+    if cls == "unknown" and not counts.get(cls):   # 평소에는 없음
+        continue
     w(f'<div class="card"><div class="n">{counts.get(cls, 0)}</div><div class="l">{badge(cls, label)}</div></div>')
 w("</div>")
 
 w("<h2>저장소</h2>")
 w('<input type="search" id="q" placeholder="저장소·패키지 검색" oninput="f()">')
-w('<div class="tbl"><table id="t"><thead><tr><th>저장소 ID</th><th>패키지</th><th>상태</th><th>S3 최신</th>'
-  '<th>올린 날짜</th><th>벤더 최신</th><th>보관</th><th>dba-release</th><th>비고</th></tr></thead><tbody>')
-for rank, repo, r, cls, label, note, vendor in rows:
-    up = r["uploaded"].strftime("%Y-%m-%d") if r["uploaded"] else "-"
-    if repo == "dba-release":
-        default = '<span class="muted">-</span>'
-    elif name_count[r["pkg"]] > 1:
-        default = f'<span title="yum config-manager --set-enabled {e(repo)}">꺼짐 (메이저 선택)</span>'
-    else:
-        default = "켜짐"
-    keep = f'{r["versions"]}개 · {size(r["size"])}' if r["versions"] else "-"
-    w(f'<tr><td><code>{e(repo)}</code></td><td>{e(r["pkg"])}</td><td>{badge(cls, label)}</td>'
-      f'<td class="num">{e(r["s3"] or "-")}</td><td class="num">{e(up)}</td><td class="num">{e(vendor or "-")}</td>'
-      f'<td class="num">{keep}</td><td>{default}</td><td class="wrap">{e(note)}</td></tr>')
-w("</tbody></table></div>")
+for s in systems:
+    w(f'<h3>{e(s["name"])} <span class="sub">{e(s["id"])}/{e(s["env"].get("ARCH", ""))} · 저장소 {len(s["rows"])}개 · '
+      f'벤더 확인 {e(s["env"].get("CHECK_DATE", "-"))}</span></h3>')
+    w('<div class="tbl"><table class="t"><thead><tr><th>저장소 ID</th><th>패키지</th><th>상태</th><th>S3 최신</th>'
+      '<th>올린 날짜</th><th>벤더 최신</th><th>보관</th><th>dba-release</th><th>비고</th></tr></thead><tbody>')
+    for rank, repo, r, cls, label, note, vendor in s["rows"]:
+        up = r["uploaded"].strftime("%Y-%m-%d") if r["uploaded"] else "-"
+        if repo == "dba-release":
+            default = '<span class="muted">-</span>'
+        elif s["name_count"][r["pkg"]] > 1:
+            default = f'<span title="yum config-manager --set-enabled {e(repo)}">꺼짐 (메이저 선택)</span>'
+        else:
+            default = "켜짐"
+        keep = f'{r["versions"]}개 · {size(r["size"])}' if r["versions"] else "-"
+        w(f'<tr><td><code>{e(repo)}</code></td><td>{e(r["pkg"])}</td><td>{badge(cls, label)}</td>'
+          f'<td class="num">{e(r["s3"] or "-")}</td><td class="num">{e(up)}</td><td class="num">{e(vendor or "-")}</td>'
+          f'<td class="num">{keep}</td><td>{default}</td><td class="wrap">{e(note)}</td></tr>')
+    w("</tbody></table></div>")
 
 if windows:
     w("<h2>Windows 배포물</h2>")
@@ -255,18 +279,30 @@ if windows:
 
 w("<h2>최근 배포 기록</h2>")
 if history:
-    w('<div class="tbl"><table><thead><tr><th>시각 (KST)</th><th>저장소</th><th>버전</th><th>결과</th><th>검사</th><th>소요</th></tr></thead><tbody>')
-    for t, repo, ver, rel, res, tests, mins in history[:40]:
+    w('<div class="tbl"><table><thead><tr><th>시각 (KST)</th><th>OS</th><th>저장소</th><th>버전</th><th>결과</th><th>검사</th><th>소요</th></tr></thead><tbody>')
+    for t, os_id, repo, ver, rel, res, tests, mins in history[:40]:
         b = badge("ok", "배포 완료") if res == "ok" else badge("error", "실패 (S3 그대로)")
-        w(f'<tr><td class="num">{e(t.strftime("%Y-%m-%d %H:%M"))}</td><td><code>{e(repo)}</code></td>'
+        w(f'<tr><td class="num">{e(t.strftime("%Y-%m-%d %H:%M"))}</td><td>{e(os_id)}</td><td><code>{e(repo)}</code></td>'
           f'<td class="num">{e(ver)}-{e(rel)}</td><td>{b}</td><td class="num">{e(tests or "-")}</td>'
           f'<td class="num">{e(mins + "분" if mins else "-")}</td></tr>')
     w("</tbody></table></div>")
 else:
     w('<p class="muted">아직 자동 배포 기록이 없습니다.</p>')
 
+# 다른 OS 는 dba-release 주소가 다름 (alinux4: OSS 내부 엔드포인트, repos/<os>/)
+extra_install = ""
+for s in systems[1:]:
+    url = f'{s["env"].get("CLIENT_BASE_URL", base)}/{s["env"].get("REPOS_PREFIX", "repos/" + s["id"])}'
+    pkgs = [r["pkg"] for _, k, r, *_ in s["rows"] if r["s3"] and k != "dba-release"]
+    extra_install += f"""<p></p>
+<details open><summary>{e(s["name"])} (yum)</summary>
+<pre>yum install -y {e(url)}/dba-release.rpm
+yum install {e(pkgs[0] if pkgs else "<패키지>")}</pre>
+</details>
+"""
+
 w(f"""<h2>서버에서 설치</h2>
-<details open><summary>Linux (yum)</summary>
+<details open><summary>Amazon Linux 2023 (yum)</summary>
 <pre>yum install -y {e(base)}/repos/dba-release.rpm     # 모든 저장소 + 서명 공개키 등록
 yum install node-exporter                          # 도구·익스포터는 켜져 있음
 yum config-manager --set-enabled mysql84           # 같은 패키지를 주는 저장소(mysql·mongodb)는 메이저 하나만 켬
@@ -274,7 +310,7 @@ yum install mysql
 yum update dba-release                             # 새 저장소가 생기면</pre>
 <p class="muted">저장소 하나만: <code>curl -o /etc/yum.repos.d/&lt;저장소 ID&gt;.repo {e(base)}/repos/&lt;저장소 ID&gt;.repo</code></p>
 </details>
-<p></p>
+{extra_install}<p></p>
 <details><summary>Windows</summary>
 <pre>iwr {e(base)}/windows/&lt;저장소 ID&gt;/&lt;설치 스크립트&gt; -OutFile x.ps1
 .\\x.ps1 -RepoUrl {e(base)}/windows/&lt;저장소 ID&gt;</pre>
@@ -283,7 +319,7 @@ yum update dba-release                             # 새 저장소가 생기면<
 매일 자동 확인이 끝날 때 다시 만듭니다.</p>
 <script>
 function f() {{ var q = document.getElementById('q').value.toLowerCase();
-  document.querySelectorAll('#t tbody tr').forEach(function (r) {{
+  document.querySelectorAll('.t tbody tr').forEach(function (r) {{
     r.style.display = r.textContent.toLowerCase().indexOf(q) < 0 ? 'none' : ''; }}); }}
 </script>
 </main></body></html>

@@ -233,9 +233,10 @@ yum --disablerepo='*' --disableplugin=release-notification localinstall ./mysql-
 
 `run-daily.sh` 가 매일 마지막에 `status-page.sh` 를 실행해 `<BASE_URL>/status/index.html` 을 갱신합니다 (전체 보류 중에도 보류 표시로 갱신).
 
+- OS 마다 표 하나: 기본 OS(al2023) 다음에 auto.conf 의 `EXTRA_OS`(alinux4). 요약 숫자는 모든 OS 의 합계
 - 내용: 저장소별 S3 최신 버전·올린 날짜·벤더 최신·상태(최신 / 새 버전 / 대기 / 보류 / 오류 / 수동), 보관 버전 수와 용량,
-  dba-release 기본 켜짐/꺼짐, Windows 배포물, 최근 배포 기록(`$STATE_DIR/history.tsv`), 설치 방법
-- 데이터: 그날의 `check.tsv`, S3 목록, hold 파일, 배포 기록. 서버 이름·로그 내용·비밀값은 넣지 않습니다 (저장소와 같은 범위로 공개되므로)
+  dba-release 기본 켜짐/꺼짐, Windows 배포물, 최근 배포 기록(`$STATE_DIR/history.tsv`, `history-<os>.tsv`), OS 별 설치 방법
+- 데이터: 그날의 `check.tsv`·`check-<os>.tsv`, S3 목록, hold 파일, 배포 기록. 서버 이름·로그 내용·비밀값은 넣지 않습니다 (저장소와 같은 범위로 공개되므로)
 - 외부 CSS·JS·글꼴을 쓰지 않아 사내망·VPC 엔드포인트로만 열어도 그대로 보입니다
 - 손으로 갱신: `bash auto/status-page.sh` (벤더 확인은 다시 하지 않고 가장 최근 결과 사용), 올리지 않고 만들기만: `NO_UPLOAD=1`
 - 화면만 고칠 때: `python3 -I auto/status-render.py <데이터 폴더> out.html` (데이터 형식은 파일 머리 주석)
@@ -257,7 +258,7 @@ yum --disablerepo='*' --disableplugin=release-notification localinstall ./mysql-
 알리바바 서버는 AWS S3 대신 같은 리전(cn-hangzhou)의 **Alibaba OSS 내부 엔드포인트**에서 받습니다
 (인터넷 출구·S3 공개 불필요, 같은 리전 내부 트래픽 무료).
 
-- 대상: `targets-alinux4.conf` (지금은 postgresql19 만). AL2023 용 PostgreSQL RPM 은 OpenSSL 3.4·ICU 67 을
+- 대상: `targets-alinux4.conf` (postgresql19, aliyun-cli3, ossutil2). AL2023 용 PostgreSQL RPM 은 OpenSSL 3.4·ICU 67 을
   요구해 Alibaba Cloud Linux 4(OpenSSL 3.0, ICU 72)에 설치되지 않으므로 그 OS 이미지에서 따로 빌드합니다.
 - 흐름: 빌드·검사(Alibaba Cloud Linux 4 이미지) → 서명 → S3 `yum/alinux4/` 업로드 → **같은 내용을 OSS 에 복사**.
   S3 가 원본이고 OSS 는 사본이라 서명 키·repodata 가 같습니다.
@@ -287,7 +288,7 @@ yum install postgresql
 ```
 
 - OSS 에서는 옛 repodata 파일을 지우지 않습니다 (S3 와 달리 정리 단계 없음, 크기가 작아 영향 적음).
-- 현황 페이지는 기본 OS(al2023)만 보여 줍니다. alinux4 배포 기록은 `$STATE_DIR/history-alinux4.tsv`.
+- 현황 페이지에 alinux4 표가 따로 나옵니다 (S3 `yum/alinux4/` 기준). 배포 기록은 `$STATE_DIR/history-alinux4.tsv`.
 - ossutil 명령 문법(`cp -f`, `ls -s`, `--cache-control`)은 2.x 기준이며 가짜 ossutil 로만 시험했습니다. 실제 버킷에서 처음 한 번 확인하세요.
 
 ## 자동으로 하지 않는 것

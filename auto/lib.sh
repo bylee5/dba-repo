@@ -115,6 +115,7 @@ pkg_dir() {  # pkg_dir <저장소 ID>
 load_pkg_env() {  # load_pkg_env <저장소 ID>
   PKG_DIR="$(pkg_dir "$1")" || die "패키지 폴더 없음: packages/*/$1"
   SPEC="$PKG_DIR/$1.spec"
+  BASE_DIR="$ROOT_DIR"     # test-env.sh 가 쓰는 변수 (test-rpm.sh 와 같게)
   local env="$PKG_DIR/test-env.sh"
   [ -f "$env" ] || env="$PKG_DIR/../common/test-env.sh"
   unset -f list_versions version_url test_setup test_cleanup build_defines list_components 2>/dev/null || true

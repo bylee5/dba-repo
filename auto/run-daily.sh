@@ -10,8 +10,8 @@
 #      MODE=publish → 새 버전마다 release.sh (빌드·검사·서명·S3 업로드, OSS_OS 면 OSS 사본까지), 결과를 Slack 으로
 #                     같은 버전이라도 함께 빌드하는 구성 요소(감사 플러그인)가 새로 나왔으면 Release+1 로 재빌드·배포
 #      보관 정책 (publish-s3.sh prune): 기본은 확인만, 정리 대상이 바뀐 날만 알림 (PRUNE_DELETE=1 이면 정리)
-#   5) 현황 페이지 갱신 (status-page.sh → <BASE_URL>/status/index.html, 배포 기록은 $STATE_DIR/history.tsv)
-#      (현황 페이지는 기본 OS 만. 다른 OS 의 배포 기록은 history-<os>.tsv)
+#   5) 현황 페이지 갱신 (status-page.sh → <BASE_URL>/status/index.html, 배포 기록은 $STATE_DIR/history.tsv,
+#      다른 OS 는 history-<os>.tsv)
 #   한 저장소가 실패해도 나머지는 계속 진행. 로그: $LOG_DIR/<날짜>/
 # =============================================================================
 set -uo pipefail
